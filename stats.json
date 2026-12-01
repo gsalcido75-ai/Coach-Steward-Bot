@@ -591,22 +591,6 @@
         "counters": 0,
         "accuracy": "0%"
     },
-    "1310439344359870522": {
-        "name": "Brendavious",
-        "wins": 0,
-        "losses": 0,
-        "kos": 0,
-        "verified": true,
-        "draws": 0,
-        "golden_tickets": 0,
-        "punches_landed": 0,
-        "punches_thrown": 0,
-        "body_landed": 0,
-        "power_landed": 0,
-        "knockdowns": 0,
-        "counters": 0,
-        "accuracy": "0%"
-    },
     "172799018114482176": {
         "name": "cheet",
         "wins": 0,
@@ -1802,7 +1786,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-11-25 09:04:10 PM CST"
+        "updated_at": "2026-11-30 07:12:42 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1836,7 +1820,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-11-25T21:04:10.202675-06:00",
+    "_last_synced": "2026-11-30T19:12:42.058966-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
