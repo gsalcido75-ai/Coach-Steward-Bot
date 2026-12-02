@@ -1154,7 +1154,7 @@
     "1279476207603290197": {
         "name": "Clone_Geek",
         "wins": 7,
-        "losses": 25,
+        "losses": 26,
         "draws": 0,
         "kos": 5,
         "golden_tickets": 0,
@@ -1505,7 +1505,7 @@
     },
     "1506269543264157807": {
         "name": "Innrwrldchaos",
-        "wins": 0,
+        "wins": 1,
         "losses": 0,
         "kos": 0,
         "verified": true,
@@ -1786,7 +1786,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-01 08:22:47 PM CST"
+        "updated_at": "2026-12-01 09:10:27 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1820,7 +1820,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-01T20:22:47.932668-06:00",
+    "_last_synced": "2026-12-01T21:10:27.049044-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
