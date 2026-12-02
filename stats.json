@@ -145,9 +145,9 @@
     },
     "1487227892340621384": {
         "name": "KnuckleUpFoo",
-        "wins": 8,
+        "wins": 9,
         "losses": 12,
-        "kos": 7,
+        "kos": 8,
         "verified": true,
         "draws": 0,
         "golden_tickets": 0,
@@ -1154,7 +1154,7 @@
     "1279476207603290197": {
         "name": "Clone_Geek",
         "wins": 7,
-        "losses": 26,
+        "losses": 27,
         "draws": 0,
         "kos": 5,
         "golden_tickets": 0,
@@ -1786,7 +1786,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-01 09:12:43 PM CST"
+        "updated_at": "2026-12-01 09:28:25 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1820,7 +1820,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-01T21:12:43.737952-06:00",
+    "_last_synced": "2026-12-01T21:28:25.573370-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
