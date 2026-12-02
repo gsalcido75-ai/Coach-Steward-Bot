@@ -1665,10 +1665,10 @@
     },
     "1546624124829302786": {
         "name": "TURBO",
-        "wins": 6,
-        "losses": 1,
+        "wins": 8,
+        "losses": 0,
         "draws": 0,
-        "kos": 6,
+        "kos": 7,
         "golden_tickets": 0,
         "verified": true,
         "punches_landed": 0,
@@ -1786,7 +1786,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-01 09:10:27 PM CST"
+        "updated_at": "2026-12-01 09:12:43 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1820,7 +1820,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-01T21:10:27.049044-06:00",
+    "_last_synced": "2026-12-01T21:12:43.737952-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
