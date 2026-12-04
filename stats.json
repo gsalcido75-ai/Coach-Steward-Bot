@@ -1712,7 +1712,7 @@
         "accuracy": "0%"
     },
     "1527537783604776990": {
-        "name": "\ud83c\udf83\u26b0\ud83d\udc10the UNDERTAKER.I.P\u26b1\ud83e\udea6",
+        "name": "\ud83c\udf83\u26b0\ud83d\udc10the UNDERTAKER.",
         "wins": 0,
         "losses": 0,
         "draws": 0,
@@ -1735,8 +1735,12 @@
         "tier": "open",
         "title": "SUNDAY SPAR WARS 8-MAN CHAMPIONSHIP BRACKET",
         "max_slots": 8,
-        "entrants": [],
-        "entrant_names": {},
+        "entrants": [
+            1527537783604776990
+        ],
+        "entrant_names": {
+            "1527537783604776990": "\ud83c\udf83\u26b0\ud83d\udc10the UNDERTAKER."
+        },
         "matches": {
             "QF1": {
                 "p1": null,
@@ -1786,7 +1790,7 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-04 03:24:11 PM CST"
+        "updated_at": "2026-12-04 03:44:43 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1820,7 +1824,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-04T15:24:11.957519-06:00",
+    "_last_synced": "2026-12-04T15:44:43.096889-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
