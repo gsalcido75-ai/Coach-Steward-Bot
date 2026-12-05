@@ -527,22 +527,6 @@
         "counters": 0,
         "accuracy": "0%"
     },
-    "648612297375481877": {
-        "name": "S\u00a5ST\u20acMA",
-        "wins": 0,
-        "losses": 0,
-        "kos": 0,
-        "verified": true,
-        "draws": 0,
-        "golden_tickets": 0,
-        "punches_landed": 0,
-        "punches_thrown": 0,
-        "body_landed": 0,
-        "power_landed": 0,
-        "knockdowns": 0,
-        "counters": 0,
-        "accuracy": "0%"
-    },
     "1261900641178222592": {
         "name": "Stone",
         "wins": 0,
@@ -1806,7 +1790,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-05 10:45:46 AM CST"
+        "updated_at": "2026-12-05 05:27:42 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1840,7 +1824,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-05T10:45:46.976611-06:00",
+    "_last_synced": "2026-12-05T17:27:42.317792-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
