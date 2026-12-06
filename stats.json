@@ -1713,6 +1713,15 @@
         "golden_tickets": 0,
         "verified": true
     },
+    "1474024548734341222": {
+        "name": "taxrxturns",
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "kos": 0,
+        "golden_tickets": 0,
+        "verified": true
+    },
     "_tournament": {
         "active": true,
         "status": "quarterfinals",
@@ -1790,7 +1799,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-05 07:32:04 PM CST"
+        "updated_at": "2026-12-06 11:08:38 AM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1824,7 +1833,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-05T19:32:04.043370-06:00",
+    "_last_synced": "2026-12-06T11:08:38.873359-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
