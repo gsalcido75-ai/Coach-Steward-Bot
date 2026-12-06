@@ -1376,7 +1376,7 @@
         "accuracy": "0%"
     },
     "1435120895856480297": {
-        "name": "BA Algorithm \ud83e\udd16 E-B",
+        "name": "BA Algorithm \ud83e\udd16 E-Boxing \ud83e\udd4a",
         "wins": 0,
         "losses": 0,
         "kos": 0,
@@ -1801,7 +1801,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-06 11:35:48 AM CST"
+        "updated_at": "2026-12-06 05:11:00 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1835,7 +1835,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-06T11:35:48.513342-06:00",
+    "_last_synced": "2026-12-06T17:11:00.082442-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
