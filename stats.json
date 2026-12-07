@@ -1731,6 +1731,15 @@
         "golden_tickets": 0,
         "verified": true
     },
+    "768666126414381086": {
+        "name": "F4 - SWIFTY SWIFSTAR",
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "kos": 0,
+        "golden_tickets": 0,
+        "verified": true
+    },
     "_tournament": {
         "active": true,
         "status": "quarterfinals",
@@ -1809,7 +1818,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-07 01:11:06 PM CST"
+        "updated_at": "2026-12-07 02:32:47 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1843,7 +1852,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-07T13:11:06.980035-06:00",
+    "_last_synced": "2026-12-07T14:32:47.633551-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
