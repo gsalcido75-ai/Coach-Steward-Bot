@@ -1249,7 +1249,7 @@
     },
     "1293213150329700423": {
         "name": "BBK Promotions \ud83e\udeaa [",
-        "wins": 0,
+        "wins": 1,
         "losses": 0,
         "kos": 0,
         "verified": true,
@@ -1794,7 +1794,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-10 11:07:32 AM CST"
+        "updated_at": "2026-12-10 02:05:08 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1828,7 +1828,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-10T11:07:32.841066-06:00",
+    "_last_synced": "2026-12-10T14:05:08.874703-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
