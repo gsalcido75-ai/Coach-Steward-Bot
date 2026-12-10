@@ -447,22 +447,6 @@
         "counters": 0,
         "accuracy": "0%"
     },
-    "1082406658875064400": {
-        "name": "\ud81a\udd0d \ud835\udc74\ud835\udc69\ud835\udc6e \ud835\udc6a\ud835\udc93\ud835\udc86\ud835\udc98\ud835\udc86",
-        "wins": 8,
-        "losses": 3,
-        "kos": 5,
-        "verified": true,
-        "draws": 0,
-        "golden_tickets": 0,
-        "punches_landed": 0,
-        "punches_thrown": 0,
-        "body_landed": 0,
-        "power_landed": 0,
-        "knockdowns": 0,
-        "counters": 0,
-        "accuracy": "0%"
-    },
     "1210339859496181811": {
         "name": "Deej",
         "wins": 0,
@@ -1746,8 +1730,7 @@
             "407644782844837891": "BigBoss760",
             "882231043426512957": "Hymas",
             "767233344634486804": "Eu Rafa",
-            "1487227892340621384": "KnuckleUpFoo",
-            "1082406658875064400": "\ud81a\udd0d \ud835\udc74\ud835\udc69\ud835\udc6e \ud835\udc6a\ud835\udc93\ud835\udc86\ud835\udc98\ud835\udc86"
+            "1487227892340621384": "KnuckleUpFoo"
         },
         "matches": {
             "QF1": {
@@ -1802,7 +1785,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-10 06:47:10 AM CST"
+        "updated_at": "2026-12-10 09:46:10 AM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1836,7 +1819,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-10T06:47:10.547464-06:00",
+    "_last_synced": "2026-12-10T09:46:10.382740-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
