@@ -1706,6 +1706,15 @@
         "golden_tickets": 0,
         "verified": true
     },
+    "767233344634486804": {
+        "name": "Eu Rafa",
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "kos": 0,
+        "golden_tickets": 0,
+        "verified": true
+    },
     "_tournament": {
         "active": true,
         "status": "quarterfinals",
@@ -1727,6 +1736,7 @@
             "1293213150329700423": "BBK Promotions \ud83e\udeaa [",
             "407644782844837891": "BigBoss760",
             "882231043426512957": "Hymas",
+            "767233344634486804": "Eu Rafa",
             "1487227892340621384": "KnuckleUpFoo",
             "1082406658875064400": "\ud81a\udd0d \ud835\udc74\ud835\udc69\ud835\udc6e \ud835\udc6a\ud835\udc93\ud835\udc86\ud835\udc98\ud835\udc86"
         },
@@ -1783,7 +1793,7 @@
         ],
         "channel_id": 1565566398137114786,
         "message_id": 1578522331918115078,
-        "updated_at": "2026-12-09 07:31:34 PM CST"
+        "updated_at": "2026-12-09 08:03:19 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1817,7 +1827,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-09T19:31:34.120934-06:00",
+    "_last_synced": "2026-12-09T20:03:19.252989-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
