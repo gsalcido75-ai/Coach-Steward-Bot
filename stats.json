@@ -1809,5 +1809,12 @@
         "latest_track": "Road to Undisputed",
         "last_checked": ""
     },
-    "video_archive": []
+    "video_archive": [
+        {
+            "title": "Third Ward Nights- Clone Geek",
+            "embed_url": "https://www.youtube.com/embed/3jk1gVZUpGs",
+            "date": "2026-12-13",
+            "platform": "YouTube"
+        }
+    ]
 }
