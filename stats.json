@@ -1711,6 +1711,104 @@
         "counters": 0,
         "accuracy": "0%"
     },
+    "_tournament": {
+        "active": false,
+        "status": "registration",
+        "tier": "open",
+        "title": "SUNDAY SPAR WARS 8-MAN BRACKET",
+        "max_slots": 8,
+        "entrants": [],
+        "entrant_names": {},
+        "matches": {
+            "QF1": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Quarterfinal #1 (Seed #1 vs #8)"
+            },
+            "QF2": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Quarterfinal #2 (Seed #4 vs #5)"
+            },
+            "QF3": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Quarterfinal #3 (Seed #2 vs #7)"
+            },
+            "QF4": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Quarterfinal #4 (Seed #3 vs #6)"
+            },
+            "SF1": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Semifinal #1 (Winner QF1 vs QF2)"
+            },
+            "SF2": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Semifinal #2 (Winner QF3 vs QF4)"
+            },
+            "F1": {
+                "p1": null,
+                "p2": null,
+                "winner": null,
+                "label": "Championship Final (Winner SF1 vs SF2)"
+            }
+        },
+        "champion": null,
+        "champion_name": null,
+        "history_log": [],
+        "channel_id": null,
+        "message_id": null,
+        "updated_at": "2026-12-13 06:33:53 PM CST"
+    },
+    "_store_orders": {
+        "CGP-WAV-01": {
+            "track": "Run It Back (Clone Geek Remix)",
+            "filename": "Run It Back Clone Geek Remix.wav",
+            "verified": false,
+            "download_url": ""
+        },
+        "CGP-WAV-02": {
+            "track": "The Clock Out Remix",
+            "filename": "The Clock out Remix.wav",
+            "verified": false,
+            "download_url": ""
+        },
+        "CGP-WAV-03": {
+            "track": "The Gilded Curtain",
+            "filename": "The Gilded Curtain.wav",
+            "verified": false,
+            "download_url": ""
+        },
+        "CGP-WAV-04": {
+            "track": "The Last Registry",
+            "filename": "The Last Registry.wav",
+            "verified": false,
+            "download_url": ""
+        },
+        "CGP-WAV-05": {
+            "track": "Winter Blues",
+            "filename": "Winter Blues (1).wav",
+            "verified": false,
+            "download_url": ""
+        }
+    },
+    "_last_synced": "2026-12-13T18:33:53.638852-06:00",
+    "_soundcloud": {
+        "total_plays": "66.5K+",
+        "goal": "500K",
+        "latest_track": "Road to Undisputed",
+        "last_checked": ""
+    },
     "video_archive": [
         {
             "title": "CGP Promo \u2014 Clone Story - Cgp",
@@ -1726,11 +1824,5 @@
             "platform": "TikTok & YouTube Shorts",
             "embed_url": ""
         }
-    ],
-    "_soundcloud": {
-        "total_plays": "66.5K+",
-        "goal": "500K",
-        "latest_track": "Road to Undisputed",
-        "last_checked": ""
-    }
+    ]
 }
