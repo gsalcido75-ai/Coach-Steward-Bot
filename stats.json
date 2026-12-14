@@ -1809,13 +1809,5 @@
         "latest_track": "Road to Undisputed",
         "last_checked": ""
     },
-    "video_archive": [
-        {
-            "title": "CGP Promo \u2014 This Road - Cgp",
-            "filename": "This Road - CGP.mp4",
-            "date": "2026-11-06",
-            "platform": "TikTok & YouTube Shorts",
-            "embed_url": ""
-        }
-    ]
+    "video_archive": []
 }
