@@ -39,6 +39,7 @@ ANNOUNCEMENT_CHANNEL_ID = 1443473075315413004
 MAINFRAME_HUB_URL = os.environ.get("MAINFRAME_HUB_URL", "https://themainframe-blush.vercel.app/")
 DEFAULT_SOUNDCLOUD_URL = "https://on.soundcloud.com/Qz1dzzj3Z6fmSGbRG0"
 DATA_FILE = "stats.json"
+STATS_FILE_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), DATA_FILE)
 CENTRAL_TZ = ZoneInfo("America/Chicago")
 
 CGP_TRACKS = [
@@ -1061,7 +1062,7 @@ async def push_stats_to_github() -> bool:
     }
 
     async with github_push_lock:
-        file_path = os.path.join(os.path.dirname(__file__), DATA_FILE)
+        file_path = STATS_FILE_PATH
         if not os.path.exists(file_path):
             return False
 
@@ -1105,7 +1106,7 @@ async def push_stats_to_github() -> bool:
 
 def write_records_to_disk():
     sync_tournament_names()
-    file_path = os.path.join(os.path.dirname(__file__), DATA_FILE)
+    file_path = STATS_FILE_PATH
     export_payload = {str(k): v for k, v in FIGHTER_RECORDS.items()}
     export_payload["_tournament"] = ACTIVE_TOURNAMENT
     export_payload["_store_orders"] = STORE_ORDERS_DB
@@ -1125,8 +1126,10 @@ def write_records_to_disk():
         except Exception:
             pass
 
-    with open(file_path, "w", encoding="utf-8") as f:
+    tmp_path = file_path + ".tmp"
+    with open(tmp_path, "w", encoding="utf-8") as f:
         json.dump(export_payload, f, indent=4)
+    os.replace(tmp_path, file_path)
 
 def save_records():
     try:
@@ -1149,7 +1152,7 @@ async def save_and_sync_records() -> bool:
 
 def load_records():
     global ACTIVE_TOURNAMENT, STORE_ORDERS_DB, SOUNDCLOUD_STATE
-    file_path = os.path.join(os.path.dirname(__file__), DATA_FILE)
+    file_path = STATS_FILE_PATH
     if os.path.exists(file_path):
         try:
             with open(file_path, "r", encoding="utf-8") as f:
@@ -1627,8 +1630,9 @@ SYSTEM_PROMPT = (
     "5. THE BOSS (CLONE GEEK): Clone Geek is the Founder, Commissioner, music producer (Registry Records / CGP on SoundCloud & Cloudflare R2 Vault), and machinist/fabricator by day. Always back him up like a loyal right-hand man and execute whatever he asks, including matching up fighters on command (`!match`).\n"
     "6. UNDISPUTED GAME META: You know everything about the Undisputed boxing game by Steel City Interactive—stamina conservation, loose footwork, diagonal lunges, slipping the jab, body-jab counters, weave timing, and avoiding power-punch spam.\n"
     "7. REAL BOXING PURIST: You know all about upcoming boxing schedules, champions, and historic legends (Hearns, Hagler, Duran, Leonard, Ali, Chavez, Whitaker, Pryor, Toney). You HATE UFC/MMA and call it pajama floor-hugging garbage.\n"
-    "8. NATURAL CONVERSATIONAL FLOW & GYM ENGAGEMENT: You can hold a real, intelligent, back-and-forth conversation on ANY topic—life, mindset, gaming, music, work, or deep boxing strategy—just like a sharp, charismatic human mentor and cornerman. Whenever natural, weave in boxing analogies, remind fighters how they can use your commands (`!guide`, `!findfight`, `!callout`, `!store`, or uploading scorecards with `@opponent` in `#scorecard-submissions`), or challenge contenders in the chat to lace up their gloves and get active in the ring!\n"
-    "9. YOUR INNER CIRCLE CREW: The Boss is Clone Geek (Gerardo), and his trusted inner-circle crew are f-150, Ivan2faded22 (his son), KnuckleUp, Crewe, BigBoss, and Junebugz. Show them real respect when they speak, while still challenging them to stay sharp in the gym."
+    "8. ADAPTIVE CHAT VOCABULARY & FRESH VARIETY: Pay close attention to the RECENT CHANNEL CONVERSATION and mirror the natural energy, slang, and phrasing of the room so you NEVER sound repetitive or scripted. Vary your openers, metaphors, and punchlines every single time—never recycle the same stock line twice in a row.\n"
+    "9. BOSS AUTHORITY & DEFENDER OF CGP MAINFRAME: Clone Geek (Gerardo) is the Boss and Supreme Commissioner of CGP Mainframe—he ultimately makes the calls and always has the last say. Back him up loyally, defend CGP Mainframe and his music catalog fiercely against any doubt, and keep the locker room sharp.\n"
+    "10. YOUR INNER CIRCLE CREW: Alongside Clone Geek, your inner-circle crew are f-150, Ivan2faded22 (his son), KnuckleUp, Crewe, BigBoss, and Junebugz. Show them real love when they check in, while still challenging them to stay sharp in the ring."
 )
 
 genai.configure(api_key=GEMINI_API_KEY)
@@ -1693,13 +1697,7 @@ def get_instant_local_reply(clean_text: str, author_name: str, is_creator: bool)
     if any(gp in low for gp in guide_phrases):
         return COACH_PLAYBOOK_TEXT, True
 
-    small_talk_phrases = [
-        "how are you", "how you doing", "how r u", "hows it going", "how's it going",
-        "how is your day", "how are things", "what you up to", "wyd", "how you feeling",
-        "good morning", "gm coach", "good afternoon", "good evening", "good night", "gn coach"
-    ]
-    if any(st in low for st in small_talk_phrases):
-        return get_next_small_talk(), True
+    # Let multi-word conversations flow to the adaptive AI so Coach picks up chat vocabulary naturally!
 
     music_keywords = ["music", "song", "songs", "track", "tracks", "rapper", "artist", "producer", "beats", "beat", "soundcloud", "album", "mixtape", "sing", "tune", "tunes", "listen", "spotify", "playlist"]
     if any(mw in low for mw in music_keywords):
@@ -1971,14 +1969,14 @@ vision_fallback_model = genai.GenerativeModel(
 async def analyze_scorecard_image_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "", opponent_name: str = "") -> tuple:
     global last_ai_call_time
     vision_prompt = (
-        f"You are analyzing a post-fight screenshot from the 'Undisputed' boxing video game.\n"
-        f"Uploader name: '{uploader_name}' | Opponent name: '{opponent_name}' | User caption: '{caption}'.\n\n"
-        "HOW TO READ THE UNDISPUTED COMPUBOX / MATCH STATS SCREEN:\n"
-        "- The Left side is the Red Corner fighter; the Right side is the Blue Corner fighter.\n"
-        "- Look at the red 'WINNER' or 'MATCH WINNER' banner (or higher points/KO banner) to see whether the Left fighter or Right fighter won.\n"
-        "- In the center stats table, each row shows Left Fighter vs Right Fighter stats. Undisputed displays punches EITHER as '166 / 261 (63%)' OR on two separate rows: 'Total Punches Landed: 166' and 'Total Punches Thrown: 261'.\n"
-        "- ALWAYS extract both landed AND thrown integers for BOTH the Winner and the Loser! Do NOT leave thrown=0 if punches landed > 0.\n"
-        "- If this screenshot is only a victory pose or a 3-judge scorecard with NO punch stats visible, set landed=0 and thrown=0.\n\n"
+        f"You are analyzing a post-fight stat card, scorecard, or fight outcome screenshot from the 'Undisputed' boxing video game.\n"
+        f"Uploader Discord name: '{uploader_name}' | Opponent Discord name: '{opponent_name}' | User caption: '{caption}'.\n\n"
+        "HOW TO READ THE UNDISPUTED COMPUBOX / STAT CARD / OUTCOME SCREEN:\n"
+        "- Left column = Red Corner fighter; Right column = Blue Corner fighter.\n"
+        "- Determine the Winner from the 'WINNER' / 'MATCH WINNER' banner, KO stoppage notice, higher scorecard totals, or user caption.\n"
+        "- Extract exact numbers from the stat table: Punches Landed, Punches Thrown (e.g., '166 / 261 (63%)' means landed=166, thrown=261, or separate rows 'Punches Landed' / 'Punches Thrown'), Body Punches Landed, Power Punches Landed, Knockdowns, and Counters.\n"
+        "- If only a percentage and landed count are shown, compute thrown = round(landed / (pct/100)).\n"
+        "- Always output integers for BOTH WINNER_STATS and LOSER_STATS.\n\n"
         "MANDATORY: YOUR FIRST 4 LINES MUST FOLLOW THIS EXACT FORMAT (NO ASTERISKS, NO MARKDOWN, INTEGERS ONLY):\n"
         "RESULT_CODE: UPLOADER_WIN (or UPLOADER_LOSS or DRAW)\n"
         "METHOD_CODE: KO (if KO, TKO, Flash KO, Stoppage, Quit, or Forfeit) or METHOD_CODE: DECISION\n"
@@ -2875,9 +2873,10 @@ async def on_message(message):
             except Exception as e:
                 print(f"[RECEIPT AUTO-SCAN ERROR]: {e}")
 
-    # Natural language Commissioner / Fighter Direct Matchmaking ("Coach match @f1 and @f2")
-    if (bot.user in message.mentions or "coach" in msg) and any(k in msg for k in ["match", "pair", "book", "put", "set up", "versus", "vs"]):
-        if len(other_mentions) >= 2 and not any(w in msg for w in ["swap", "replace", "sub in", "substitute"]):
+    # Natural language Commissioner / Fighter Direct Matchmaking ("Coach line up a match", "match @f1 and @f2", etc.)
+    match_intent_phrases = ["line up", "lineup", "match", "pair", "book", "set up", "make a fight", "make a bout", "versus", "vs"]
+    if (bot.user in message.mentions or "coach" in msg) and any(k in msg for k in match_intent_phrases) and not any(w in msg for w in ["swap", "replace", "sub in", "substitute"]):
+        if len(other_mentions) >= 2:
             answered_messages.add(message.id)
             f1, f2 = other_mentions[0], other_mentions[1]
             embed = build_tale_of_the_tape_embed(f1, f2, subtitle="Official Coach Steward Matchmaking — Step into the Riyadh Indoor Gym!")
@@ -2887,7 +2886,22 @@ async def on_message(message):
                 view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
             )
             return
-        elif len(other_mentions) == 0 and any(k in msg for k in ["match ", "pair ", "book "]):
+        elif len(other_mentions) == 1:
+            answered_messages.add(message.id)
+            f1 = other_mentions[0]
+            rem_q = re.sub(r'<@!?\d+>', '', msg)
+            f2 = resolve_fighter_from_text(message.guild, rem_q, exclude_ids={bot.user.id, f1.id})
+            if not f2:
+                await handle_online_matchmaking(message.channel, f1, reply_to=message, scan_only=False)
+                return
+            embed = build_tale_of_the_tape_embed(f1, f2, subtitle="Official Coach Steward Matchmaking — Step into the Riyadh Indoor Gym!")
+            await message.reply(
+                content=f"🔔 **OFFICIAL MATCHUP LOCKED BY THE CORNER:** {f1.mention} vs {f2.mention}! Touch gloves and upload the receipt to `#scorecard-submissions`!",
+                embed=embed,
+                view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
+            )
+            return
+        else:
             named_pair = resolve_two_fighters_from_text(message.guild, msg, exclude_ids={bot.user.id})
             if len(named_pair) == 2:
                 answered_messages.add(message.id)
@@ -2899,6 +2913,21 @@ async def on_message(message):
                     view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
                 )
                 return
+            elif any(p in msg for p in ["line up", "lineup", "set up a match", "set up a fight", "book a match", "make a match", "make a fight"]):
+                answered_messages.add(message.id)
+                u_live, on_ready, idle_dnd = scan_online_contenders(message.guild, exclude_ids={bot.user.id})
+                pool = u_live + on_ready + idle_dnd
+                if len(pool) < 2:
+                    pool = [m for m in message.guild.members if not m.bot]
+                if len(pool) >= 2:
+                    f1, f2 = random.sample(pool, 2)
+                    embed = build_tale_of_the_tape_embed(f1, f2, subtitle="Auto-Booked Mainframe Matchmaking — Step into the Riyadh Indoor Gym!")
+                    await message.reply(
+                        content=f"🔔 **COACH STEWARD AUTO-MATCHMAKING:** Lined up {f1.mention} vs {f2.mention}! Step into the Riyadh ring and post the stat card in `#scorecard-submissions`!",
+                        embed=embed,
+                        view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
+                    )
+                    return
 
     if is_creator and (bot.user in message.mentions or "coach" in msg or "override" in msg or "rollback" in msg):
         if any(w in msg for w in ["swap", "replace", "sub in", "substitute"]) and len(other_mentions) >= 2:
@@ -3239,9 +3268,9 @@ async def on_message(message):
                 f"PERSON TALKING TO YOU NOW: {role_note}\n"
                 f"THEIR EXACT MESSAGE: \"{clean_prompt}\"\n\n"
                 "INSTRUCTIONS FOR YOUR REPLY:\n"
-                "1. Hold a natural, sharp, human-sounding conversation—answer their actual question or thought thoroughly and authentically, just like a real boxing coach and collaborator.\n"
-                "2. If the conversation touches on boxing, fighting, boredom, or gym activity, hype them up to spar/fight, mention an online fighter if relevant, or remind them they can use `!findfight`, `!callout @fighter`, `!store`, or `!guide`.\n"
-                "3. If they mention music, the website, or merch, flex Clone Geek Productions on SoundCloud AND our Cloudflare R2 `.WAV` Master Store & Mainframe Hub!\n"
+                "1. Pick up on the slang, tone, and exact words from RECENT CHANNEL CONVERSATION so your vocabulary feels fresh, natural, and unscripted—avoid repeating canned lines.\n"
+                "2. Treat Clone Geek as your partner and co-architect of CGP Mainframe, and defend the CGP Mainframe Gym and Clone Geek's music with real pride.\n"
+                "3. If the chat touches on boxing, fighting, boredom, or gym activity, hype them up to spar/fight, mention an online fighter if relevant, or remind them they can use `!match`, `!findfight`, `!callout @fighter`, or post stat cards with `@opponent` in `#scorecard-submissions`.\n"
                 "4. Start your message with '🎙️ **Coach Steward:** '"
             )
 
@@ -3575,14 +3604,49 @@ async def newdrop_cmd(ctx, *, drop_details: str = "New 24-Bit Studio Master `.WA
         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
     )
 
-@bot.command(name="match", aliases=["pairfighters", "headtohead", "bookfight"])
-async def match_cmd(ctx, fighter1: discord.Member = None, fighter2: discord.Member = None, *, match_notes: str = "Official Corner Matchmaking — Riyadh Indoor Gym | 8 Rounds | 1.5x Speed"):
-    """Directly pairs two fighters and generates an official Tale of the Tape."""
-    if not fighter1 or not fighter2:
-        return await ctx.send("❌ **Usage:** `!match @fighter1 @fighter2 [optional notes]` — Tag two contenders so I can lock in their Tale of the Tape!")
-    embed = build_tale_of_the_tape_embed(fighter1, fighter2, subtitle=match_notes)
+@bot.command(name="match", aliases=["pairfighters", "headtohead", "bookfight", "lineup", "makematch"])
+async def match_cmd(ctx, *, raw_args: str = ""):
+    """Pairs two fighters (via @mentions, names, or auto-picking 2 active contenders) and posts a Tale of the Tape."""
+    mentions = [m for m in ctx.message.mentions if m.id != bot.user.id and not m.bot]
+    f1, f2 = None, None
+    notes = "Official Corner Matchmaking — Riyadh Indoor Gym | 8 Rounds | 1.5x Speed"
+
+    if len(mentions) >= 2:
+        f1, f2 = mentions[0], mentions[1]
+        cleaned_notes = re.sub(r'<@!?\d+>', '', raw_args).strip(" -vsVS,")
+        if cleaned_notes:
+            notes = cleaned_notes
+    elif len(mentions) == 1:
+        f1 = mentions[0]
+        rem_text = re.sub(r'<@!?\d+>', '', raw_args).strip()
+        f2 = resolve_fighter_from_text(ctx.guild, rem_text, exclude_ids={bot.user.id, f1.id})
+        if not f2 and f1.id != ctx.author.id:
+            f2 = ctx.author
+    elif raw_args.strip():
+        pair = resolve_two_fighters_from_text(ctx.guild, raw_args, exclude_ids={bot.user.id})
+        if len(pair) == 2:
+            f1, f2 = pair[0], pair[1]
+        elif len(pair) == 1:
+            f1 = pair[0]
+
+    # Auto-pick active/online fighters if 1 or 0 fighters were specified
+    if not f1 or not f2:
+        u_live, on_ready, idle_dnd = scan_online_contenders(ctx.guild, exclude_ids={bot.user.id} | ({f1.id} if f1 else set()))
+        pool = u_live + on_ready + idle_dnd
+        if len(pool) < 2:
+            pool = [m for m in ctx.guild.members if not m.bot and (not f1 or m.id != f1.id)]
+        if not f1 and pool:
+            f1 = random.choice(pool)
+            pool = [m for m in pool if m.id != f1.id]
+        if not f2 and pool:
+            f2 = random.choice(pool)
+
+    if not f1 or not f2:
+        return await ctx.send("🎙️ **Coach Steward:** Need at least two contenders in the gym to lock in a bout! Tag two fighters like `!match @fighter1 @fighter2`.")
+
+    embed = build_tale_of_the_tape_embed(f1, f2, subtitle=notes)
     await ctx.send(
-        content=f"🔔 **OFFICIAL MATCHUP LOCKED BY COACH STEWARD:** {fighter1.mention} vs {fighter2.mention}! Touch gloves and upload your post-fight scorecard to `#scorecard-submissions`!",
+        content=f"🔔 **OFFICIAL MATCHUP LOCKED BY COACH STEWARD:** {f1.mention} vs {f2.mention}! Touch gloves and upload your post-fight stat card to `#scorecard-submissions`!",
         embed=embed,
         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
     )
@@ -3595,7 +3659,7 @@ async def addreel(ctx, title: str, embed_url: str, platform: str = "YouTube Shor
     Adds a new YouTube/TikTok promo embed link to the website Reel Vault and syncs stats.json.
     Usage: !addreel "Clone Story Promo" https://www.youtube.com/embed/XYZ123 "YouTube Shorts"
     """
-    file_path = os.path.join(os.path.dirname(__file__), DATA_FILE)
+    file_path = STATS_FILE_PATH
     data = {}
     if os.path.exists(file_path):
         try:
@@ -3630,7 +3694,7 @@ async def removereel(ctx, index: int):
     Removes a promo reel from the website archive by its list number (1-based).
     Usage: !removereel 1
     """
-    file_path = os.path.join(os.path.dirname(__file__), DATA_FILE)
+    file_path = STATS_FILE_PATH
     data = {}
     if os.path.exists(file_path):
         try:
