@@ -847,22 +847,6 @@
         "counters": 0,
         "accuracy": "0%"
     },
-    "882231043426512957": {
-        "name": "Hymas",
-        "wins": 0,
-        "losses": 0,
-        "kos": 0,
-        "verified": true,
-        "draws": 0,
-        "golden_tickets": 0,
-        "punches_landed": 0,
-        "punches_thrown": 0,
-        "body_landed": 0,
-        "power_landed": 0,
-        "knockdowns": 0,
-        "counters": 0,
-        "accuracy": "0%"
-    },
     "746781918456184852": {
         "name": "tonysly",
         "wins": 0,
@@ -1768,7 +1752,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-14 09:28:23 AM CST"
+        "updated_at": "2026-12-14 10:57:44 AM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1802,7 +1786,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-14T09:28:23.451632-06:00",
+    "_last_synced": "2026-12-14T10:57:44.396693-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
