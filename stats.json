@@ -1137,9 +1137,9 @@
     },
     "1409789020971470909": {
         "name": "Roy\ud83c\uddf2\ud83c\uddfd\ud83c\uddf2\ud83c\uddfd\ud83c\uddf2\ud83c\uddfd",
-        "wins": 0,
+        "wins": 1,
         "losses": 0,
-        "kos": 0,
+        "kos": 1,
         "verified": true,
         "draws": 0,
         "golden_tickets": 0,
@@ -1250,7 +1250,7 @@
     "1279476207603290197": {
         "name": "Clone_Geek",
         "wins": 0,
-        "losses": 0,
+        "losses": 1,
         "kos": 0,
         "verified": true,
         "draws": 0,
@@ -1768,7 +1768,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-13 06:33:53 PM CST"
+        "updated_at": "2026-12-13 09:26:49 PM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1802,7 +1802,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-13T18:33:53.638852-06:00",
+    "_last_synced": "2026-12-13T21:26:49.036874-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
