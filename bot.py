@@ -3120,7 +3120,8 @@ async def on_message(message):
             await message.add_reaction("🔥")
         except Exception:
             pass
-        if is_creator:
+        is_personal_boss_drop = (message.author.id == CREATOR_ID)
+        if is_personal_boss_drop:
             await message.reply(
                 f"🎙️ **Coach Steward:** 🚨 **BOSS DROP ALERT!** **Clone Geek** just dropped pure heat in the gym! "
                 f"Everybody tap in right now, run up the views, and check out the R2 `.WAV` Store & **Clone Geek Productions** catalog below!",
