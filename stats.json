@@ -1695,6 +1695,15 @@
         "counters": 0,
         "accuracy": "0%"
     },
+    "857027373927759912": {
+        "name": "AshAxn",
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "kos": 0,
+        "golden_tickets": 0,
+        "verified": true
+    },
     "_tournament": {
         "active": false,
         "status": "registration",
@@ -1752,7 +1761,7 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-16 11:37:53 AM CST"
+        "updated_at": "2026-12-17 08:34:41 AM CST"
     },
     "_store_orders": {
         "CGP-WAV-01": {
@@ -1786,7 +1795,7 @@
             "download_url": ""
         }
     },
-    "_last_synced": "2026-12-16T11:37:53.850838-06:00",
+    "_last_synced": "2026-12-17T08:34:41.180604-06:00",
     "_soundcloud": {
         "total_plays": "66.5K+",
         "goal": "500K",
