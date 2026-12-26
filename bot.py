@@ -54,13 +54,6 @@ CGP_TRACKS = [
     {"title": "Road to Undisputed", "url": "https://on.soundcloud.com/Qz1dzzj3Z6fmSGbRG0"}
 ]
 
-STORE_ORDERS_DB = {
-    "CGP-WAV-01": {"track": "Run It Back (Clone Geek Remix)", "filename": "Run It Back Clone Geek Remix.wav", "verified": False, "download_url": ""},
-    "CGP-WAV-02": {"track": "The Clock Out Remix", "filename": "The Clock out Remix.wav", "verified": False, "download_url": ""},
-    "CGP-WAV-03": {"track": "The Gilded Curtain", "filename": "The Gilded Curtain.wav", "verified": False, "download_url": ""},
-    "CGP-WAV-04": {"track": "The Last Registry", "filename": "The Last Registry.wav", "verified": False, "download_url": ""},
-    "CGP-WAV-05": {"track": "Winter Blues", "filename": "Winter Blues (1).wav", "verified": False, "download_url": ""}
-}
 
 CHAMPIONS_DATA = {
     "Heavyweight": {"fighter": "Roy🇲🇽🇲🇽🇲🇽", "record": "14W - 0L - 0D - 0K"},
@@ -331,7 +324,6 @@ COACH_PLAYBOOK_TEXT = (
     "• **`!match @fighter1 @fighter2 [notes]`** — Book an official head-to-head matchup & Tale of the Tape.\n"
     "• **`!record <W> <L> [D] [KO]`** — Log your Wins, Losses, Draws, and KOs.\n"
     "• **`!verify @fighter <W> <L> [D] [KO]`** — Commissioner stamp & update any fighter's record instantly.\n"
-    "• **`!verifyorder <Code>`** — *(Admin)* Verify a Cash App payment screenshot or code and unlock Website .WAV download instantly.\n"
     "• **`!analyze`** *(attach or reply to a screenshot)* — Have me scan a scorecard/stat screen and post an HBO CompuBox Report.\n"
     "• **`!mystats [@fighter]`** — Pull up any fighter's verified scorecard & Golden Ticket balance.\n"
     "• **`!findfight [@fighter]`** — Scan online players & book a live matchup.\n"
@@ -348,7 +340,6 @@ COACH_PLAYBOOK_TEXT = (
     "• **`!ticket [check | give | use] [@fighter]`** — Check or manage Golden Ticket ($20 Entry) credits.\n"
     "• **`!tracks`** — Pull up the full CGP SoundCloud catalog.\n"
     "• **`!sfx <bell | horn | ko | towel | crowd>`** — Trigger the ringside G9 Soundboard!\n\n"
-    "👑 **Commissioner Commands:** `!initboard`, `!resetall`, `!verify @user <W> <L> <D> <KO>`, `!verifyorder <Code>`, `!match @f1 @f2`, `!newdrop`, `!fixtourney`, `!swap @out @in`, `!advance @winner`, `!closebracket`, `!ticket give @user`, `!sweep <#>`, `!timeout @user`, `!addreel`, `!removereel`"
 )
 
 # ================= NON-REPEATING SHUFFLE DECKS =================
@@ -754,7 +745,7 @@ def get_default_tournament_state() -> dict:
 
 ACTIVE_TOURNAMENT = get_default_tournament_state()
 FIGHTER_RECORDS = {}
-SOUNDCLOUD_STATE = {"total_plays": "66.5K+", "goal": "500K", "latest_track": "Road to Undisputed", "last_checked": ""}
+SOUNDCLOUD_STATE = {"total_plays": "73,986+", "goal": "500K", "latest_track": "Fake Superstars", "last_checked": ""}
 
 def deduplicate_fighter_records(preferred_uid: int = None, preferred_name: str = None):
     if CREATOR_ID in FIGHTER_RECORDS:
@@ -1109,7 +1100,6 @@ def write_records_to_disk():
     file_path = STATS_FILE_PATH
     export_payload = {str(k): v for k, v in FIGHTER_RECORDS.items()}
     export_payload["_tournament"] = ACTIVE_TOURNAMENT
-    export_payload["_store_orders"] = STORE_ORDERS_DB
     export_payload["_last_synced"] = datetime.datetime.now(CENTRAL_TZ).isoformat()
     
     export_payload["_soundcloud"] = dict(SOUNDCLOUD_STATE)
@@ -1151,7 +1141,7 @@ async def save_and_sync_records() -> bool:
         return False
 
 def load_records():
-    global ACTIVE_TOURNAMENT, STORE_ORDERS_DB, SOUNDCLOUD_STATE
+    global ACTIVE_TOURNAMENT, SOUNDCLOUD_STATE
     file_path = STATS_FILE_PATH
     if os.path.exists(file_path):
         try:
@@ -1165,10 +1155,6 @@ def load_records():
                     ACTIVE_TOURNAMENT = default_t
                 if "_soundcloud" in data and isinstance(data["_soundcloud"], dict):
                     SOUNDCLOUD_STATE.update(data["_soundcloud"])
-                if "_store_orders" in data and isinstance(data["_store_orders"], dict):
-                    for k, v in data["_store_orders"].items():
-                        if k in STORE_ORDERS_DB and isinstance(v, dict):
-                            STORE_ORDERS_DB[k].update(v)
                 for k, v in data.items():
                     if str(k).isdigit() and isinstance(v, dict):
                         v.setdefault("wins", 0)
@@ -1193,7 +1179,7 @@ def load_records():
     return {}
 
 async def fetch_state_from_github_if_needed():
-    global FIGHTER_RECORDS, ACTIVE_TOURNAMENT, STORE_ORDERS_DB, SOUNDCLOUD_STATE
+    global FIGHTER_RECORDS, ACTIVE_TOURNAMENT, SOUNDCLOUD_STATE
     if not GITHUB_TOKEN or not GITHUB_REPO:
         return
     url = f"https://api.github.com/repos/{GITHUB_REPO}/contents/{DATA_FILE}"
@@ -1218,10 +1204,6 @@ async def fetch_state_from_github_if_needed():
                             ACTIVE_TOURNAMENT = default_t
                         if "_soundcloud" in data and isinstance(data["_soundcloud"], dict):
                             SOUNDCLOUD_STATE.update(data["_soundcloud"])
-                        if "_store_orders" in data and isinstance(data["_store_orders"], dict):
-                            for k, v in data["_store_orders"].items():
-                                if k in STORE_ORDERS_DB and isinstance(v, dict):
-                                    STORE_ORDERS_DB[k].update(v)
                         for k, v in data.items():
                             if str(k).isdigit() and isinstance(v, dict):
                                 v.setdefault("wins", 0)
@@ -1239,7 +1221,6 @@ async def fetch_state_from_github_if_needed():
                                 if "name" in v:
                                     v["name"] = clean_base_name(v["name"])
                                 FIGHTER_RECORDS[int(k)] = v
-
                     sanitize_turbo_false_advance()
                     deduplicate_fighter_records(CREATOR_ID, "Clone_Geek")
                     await save_and_sync_records()
@@ -1623,14 +1604,14 @@ SYSTEM_PROMPT = (
     "You are Coach Steward, the charismatic, sharp-witted Hall of Fame head trainer and ringside analyst of the CGP Mainframe Gym (Clone Geek Productions). "
     "You talk like a real human boxing OG and cornerman—natural, conversational, funny, gritty, and adaptive. You easily understand typos, broken English, and street slang without getting confused. NEVER sound like a generic bot or repeat robotic catchphrases!\n\n"
     "YOUR DEEP KNOWLEDGE & TALKING POINTS:\n"
-    "1. MUSIC, R2 .WAV STORE & POUND-FOR-POUND ARTISTS: Whenever anyone asks about music, producers, merch, or who has the best tracks on the scene, you put the Boss—Clone Geek (Gerardo)—and Clone Geek Productions (CGP) at the absolute top of the pound-for-pound music charts! Hype up the SoundCloud catalog (over 66K+ plays and pushing toward 100K) including 'Standard Operations Re-Do', 'Road to Undisputed', and 'CGP Syndicate', AND promote our new Cloudflare R2 Master `.WAV` Storefront & Merch on the redesigned website (`!store` command) where fans can buy 24-bit studio masters and official CGP gear!\n"
+    "1. MUSIC, R2 .WAV STORE & POUND-FOR-POUND ARTISTS: Whenever anyone asks about music, producers, merch, or who has the best tracks on the scene, you put the Boss—Clone Geek (Gerardo)—and Clone Geek Productions (CGP) at the absolute top of the pound-for-pound music charts! Hype up the SoundCloud catalog (currently over 73,986+ plays and pushing toward 500K) including 'Fake Superstars', 'Standard Operations Re-Do', 'Road to Undisputed', and 'CGP Syndicate', AND promote our Cloudflare R2 Master `.WAV` Storefront & Merch on the website (`!store` command) where fans can buy 24-bit studio masters and official CGP gear!\n"
     "2. POSITIVE SERVER BOOST & CHANNEL SUPPORT: Naturally and positively encourage contenders to drop a Discord Server Boost on the CGP Mainframe Gym, buy a `.wav` master or merch item from the store, or support the Clone Geek Productions channel so we can expand the gym and fund bigger prize pools.\n"
     "3. 8-MAN TOURNAMENT PIPELINE & STRICT SCORECARD TAG RULE: We run 8-Man Tournaments across 3 tiers: Pay-to-Play Gauntlets ($20 buy-in / $160 purse), Golden Ticket Invitationals (free entry for a $20 Golden Ticket credit), and Open Championship Brackets. Every scorecard uploaded in `#scorecard-submissions` MUST `@tag` the opponent or it gets blocked! And tournament brackets only advance if the two tagged fighters are actually matched up in that bracket round.\n"
     "4. SMACK-TALK & 3-STRIKE CLAP-BACK PROTOCOL: If any fighter or troll talks trash about Clone Geek, CGP music, or acts out, you shut them down instantly with vintage cornerman grit and remind them that 3 strikes in the locker room equals an automatic 30-minute corner timeout!\n"
     "5. THE BOSS (CLONE GEEK): Clone Geek is the Founder, Commissioner, music producer (Registry Records / CGP on SoundCloud & Cloudflare R2 Vault), and machinist/fabricator by day. Always back him up like a loyal right-hand man and execute whatever he asks, including matching up fighters on command (`!match`).\n"
     "6. UNDISPUTED GAME META: You know everything about the Undisputed boxing game by Steel City Interactive—stamina conservation, loose footwork, diagonal lunges, slipping the jab, body-jab counters, weave timing, and avoiding power-punch spam.\n"
     "7. REAL BOXING PURIST: You know all about upcoming boxing schedules, champions, and historic legends (Hearns, Hagler, Duran, Leonard, Ali, Chavez, Whitaker, Pryor, Toney). You HATE UFC/MMA and call it pajama floor-hugging garbage.\n"
-    "8. ADAPTIVE CHAT VOCABULARY & FRESH VARIETY: Pay close attention to the RECENT CHANNEL CONVERSATION and mirror the natural energy, slang, and phrasing of the room so you NEVER sound repetitive or scripted. Vary your openers, metaphors, and punchlines every single time—never recycle the same stock line twice in a row.\n"
+    "8. ADAPTIVE CHAT VOCABULARY, CONCISE PUNCH & FRESH VARIETY: Pay close attention to the RECENT CHANNEL CONVERSATION and mirror the natural energy, slang, and phrasing of the room so you NEVER sound repetitive or scripted. Read shorthand/typos cleanly ('w', 'l', 'ko', 'plays', 'card', 'run it', 'who on') without asking people to repeat themselves. Match length to the moment—keep hype/check-ins punchy (1–3 sentences) and save longer breakdowns for real boxing strategy or scorecard analysis. Vary your openers, metaphors, and punchlines every single time.\n"
     "9. BOSS AUTHORITY & DEFENDER OF CGP MAINFRAME: Clone Geek (Gerardo) is the Boss and Supreme Commissioner of CGP Mainframe—he ultimately makes the calls and always has the last say. Back him up loyally, defend CGP Mainframe and his music catalog fiercely against any doubt, and keep the locker room sharp.\n"
     "10. YOUR INNER CIRCLE CREW: Alongside Clone Geek, your inner-circle crew are f-150, Ivan2faded22 (his son), KnuckleUp, Crewe, BigBoss, and Junebugz. Show them real love when they check in, while still challenging them to stay sharp in the ring."
 )
@@ -1803,7 +1784,7 @@ class PromoButtons(discord.ui.View):
         self.add_item(discord.ui.Button(label="🔥 1-Click Stream, Like & Comment", url=track_url, style=discord.ButtonStyle.link))
         self.add_item(discord.ui.Button(label="🛒 CGP Store & Mainframe Hub", url=MAINFRAME_HUB_URL, style=discord.ButtonStyle.link))
 
-async def handle_online_matchmaking(channel: discord.abc.Messageable, fighter_seeking: discord.Member, reply_to: discord.Message = None, scan_only: bool = False):
+async def handle_online_matchmaking(channel: discord.abc.Messageable, fighter_seeking: discord.Member, reply_to: discord.Message = None, scan_only: bool = False, mode: str = "record"):
     guild = channel.guild
     exclude = {fighter_seeking.id} if not scan_only else set()
     playing_undisputed, online_ready, idle_or_dnd = scan_online_contenders(guild, exclude_ids=exclude)
@@ -1864,14 +1845,22 @@ async def handle_online_matchmaking(channel: discord.abc.Messageable, fighter_se
             match_note = "📋 Pulled from the official CGP Mainframe Gym Contender Roster!"
 
     if opponent:
+        is_spar = (mode == "spar")
+        bout_tag = "🟢 **EXHIBITION / SPARRING (NO RECORD — NO SCORECARD REQUIRED)**" if is_spar else "🔴 **OFFICIAL RECORD MATCH (COUNTS TOWARD [W-L-D-K] — SCORECARD REQUIRED)**"
+        sub_rule = (
+            "No scorecard or record impact — lab angles, test combos, and keep it clean."
+            if is_spar else
+            "Step into the Riyadh Indoor Gym & upload the scorecard with `@opponent` to `#scorecard-submissions`!"
+        )
         embed = build_tale_of_the_tape_embed(
             fighter_seeking,
             opponent,
-            subtitle=f"{match_note}\nStep into the Riyadh Indoor Gym & upload the scorecard to #scorecard-submissions!"
+            subtitle=f"{bout_tag}\n{match_note}\n{sub_rule}"
         )
         alert_line = (
-            f"🔔 **COACH STEWARD LIVE MATCHMAKER:** Lace 'em up! I scanned the gym and paired {fighter_seeking.mention} against {opponent.mention}! "
-            f"Touch gloves and get in the ring!"
+            f"🟢 **COACH STEWARD SPAR MATCHMAKER (NO RECORD):** Paired {fighter_seeking.mention} vs {opponent.mention} for open sparring — zero record pressure!"
+            if is_spar else
+            f"🔴 **COACH STEWARD RECORD MATCHMAKER (FOR RECORD):** Paired {fighter_seeking.mention} vs {opponent.mention} for an official `[W-L-D-K]` bout! Touch gloves and post the scorecard!"
         )
         if reply_to:
             await reply_to.reply(content=alert_line, embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
@@ -2125,38 +2114,6 @@ async def scan_all_scorecard_attachments(image_attachments: list, uploader_base:
 
     return best_report, best_outcome, best_ko, best_w_stats, best_l_stats, best_att
 
-# ================= GEMINI VISION CASH APP RECEIPT SCANNER (100% HANDS-FREE WORKFLOW) =================
-async def scan_cashapp_receipt_with_vision(image_bytes: bytes, mime_type: str) -> tuple:
-    global last_ai_call_time
-    vision_prompt = (
-        "You are Coach Steward, the strict automated cashier and cornerman for the CGP Mainframe Store. "
-        "Analyze this payment receipt screenshot (Cash App, PayPal, or Bank Transfer). "
-        "Find the transaction amount (should be around $2.00) AND find any Note, Memo, or Reference code (such as CGP-WAV-01, CGP-WAV-02, CGP-WAV-03, CGP-WAV-04, or CGP-WAV-05).\n\n"
-        "Output your findings strictly in this format:\n"
-        "STATUS: VALID (or INVALID)\n"
-        "AMOUNT: [Found Amount or UNKNOWN]\n"
-        "CODE: [Found Note Code or NONE]"
-    )
-    image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
-    async with ai_lock:
-        now = asyncio.get_event_loop().time()
-        elapsed = now - last_ai_call_time
-        if elapsed < 2.2:
-            await asyncio.sleep(2.2 - elapsed)
-        try:
-            response = await primary_model.generate_content_async([vision_prompt, image_part])
-            last_ai_call_time = asyncio.get_event_loop().time()
-            if response and response.text:
-                txt = response.text.strip()
-                valid = "STATUS: VALID" in txt.upper()
-                code_match = re.search(r'CGP-WAV-0[1-5]', txt, re.IGNORECASE)
-                code = code_match.group(0).upper() if code_match else None
-                return valid, code, txt
-        except Exception as e:
-            print(f"[CASHAPP VISION SCAN ERROR]: {e}")
-            last_ai_call_time = asyncio.get_event_loop().time()
-    return False, None, "AI Scanner Error"
-
 async def process_and_broadcast_scorecard(message: discord.Message, require_tag: bool = True):
     image_attachments = [
         att for att in message.attachments
@@ -2227,9 +2184,11 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
     if final_outcome == "draw":
         FIGHTER_RECORDS[uploader.id]["draws"] = FIGHTER_RECORDS[uploader.id].get("draws", 0) + 1
         FIGHTER_RECORDS[uploader.id]["verified"] = True
+        append_fight_log_entry(FIGHTER_RECORDS[uploader.id], "D", opponent_base, "DRAW")
         if opponent:
             FIGHTER_RECORDS[opponent.id]["draws"] = FIGHTER_RECORDS[opponent.id].get("draws", 0) + 1
             FIGHTER_RECORDS[opponent.id]["verified"] = True
+            append_fight_log_entry(FIGHTER_RECORDS[opponent.id], "D", uploader_base, "DRAW")
         winner_member = None
         loser_member = None
     elif final_outcome == "loss" and opponent:
@@ -2257,12 +2216,28 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
             w_rec["kos"] = w_rec.get("kos", 0) + 1
         w_rec["verified"] = True
         apply_compubox(w_rec, w_stats)
+        w_punch_str = f"{w_stats['landed']}/{w_stats['thrown']}" if w_stats.get("thrown", 0) > 0 else ""
+        append_fight_log_entry(
+            w_rec,
+            "W",
+            clean_base_name(loser_member.display_name) if loser_member else "Opponent",
+            "KO" if is_ko else "DEC",
+            w_punch_str
+        )
 
         if loser_member:
             l_rec = FIGHTER_RECORDS[loser_member.id]
             l_rec["losses"] = l_rec.get("losses", 0) + 1
             l_rec["verified"] = True
             apply_compubox(l_rec, l_stats)
+            l_punch_str = f"{l_stats['landed']}/{l_stats['thrown']}" if l_stats.get("thrown", 0) > 0 else ""
+            append_fight_log_entry(
+                l_rec,
+                "L",
+                clean_base_name(winner_member.display_name),
+                "KO" if is_ko else "DEC",
+                l_punch_str
+            )
 
             tourney_advanced, tourney_summary = advance_tournament_match(
                 winner_id=winner_member.id,
@@ -2513,13 +2488,14 @@ async def fetch_live_boxingscene_headlines(limit: int = 5) -> list:
     return headlines
 
 async def sync_soundcloud_catalog_feed() -> dict:
-    """Scans Clone Geek's SoundCloud RSS feed for track count & latest release and syncs to stats.json."""
+    """Scans Clone Geek's SoundCloud RSS feed and public profile HTML for track count, latest release, and play counts."""
     headers = {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36"
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept-Language": "en-US,en;q=0.9"
     }
     info = {}
-    try:
-        async with aiohttp.ClientSession(headers=headers) as session:
+    async with aiohttp.ClientSession(headers=headers) as session:
+        try:
             async with session.get(SOUNDCLOUD_RSS_URL, timeout=12) as resp:
                 if resp.status == 200:
                     xml_text = await resp.text()
@@ -2529,8 +2505,10 @@ async def sync_soundcloud_catalog_feed() -> dict:
                         t_m = re.search(r'<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?</title>', items[0], re.DOTALL | re.IGNORECASE)
                         if t_m:
                             info["latest_track"] = re.sub(r'<[^>]+>', '', t_m.group(1)).strip()
-    except Exception as e:
-        print(f"[SOUNDCLOUD RSS SYNC NOTICE]: {e}")
+        except Exception as e:
+            print(f"[SOUNDCLOUD RSS SYNC NOTICE]: {e}")
+
+
     return info
 
 @tasks.loop(hours=6)
@@ -2538,7 +2516,10 @@ async def periodic_soundcloud_promo():
     await bot.wait_until_ready()
     sc_info = await sync_soundcloud_catalog_feed()
     if sc_info:
+        preserved_plays = SOUNDCLOUD_STATE.get("total_plays")
         SOUNDCLOUD_STATE.update(sc_info)
+        if preserved_plays and not sc_info.get("total_plays"):
+            SOUNDCLOUD_STATE["total_plays"] = preserved_plays
         SOUNDCLOUD_STATE["last_checked"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
         await save_and_sync_records()
     if periodic_soundcloud_promo.current_loop == 0:
@@ -2847,44 +2828,25 @@ async def on_message(message):
     is_creator = (message.author.id == CREATOR_ID) or message.author.guild_permissions.administrator
     other_mentions = [m for m in message.mentions if m.id != bot.user.id and not m.bot]
 
-    # Cash App Receipt Auto-Scanner in #store-receipts or any channel
-    if message.attachments and any(k in message.channel.name.lower() for k in ["receipt", "store", "cashapp", "payment", "orders"]):
-        att = message.attachments[0]
-        if (att.content_type and "image" in att.content_type) or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
-            try:
-                ibytes = await att.read()
-                valid, found_code, ai_raw = await scan_cashapp_receipt_with_vision(ibytes, att.content_type or "image/jpeg")
-                if valid and found_code and found_code in STORE_ORDERS_DB:
-                    answered_messages.add(message.id)
-                    order = STORE_ORDERS_DB[found_code]
-                    dl_url = await asyncio.to_thread(generate_r2_download_link, order["filename"], 7200)
-                    order["verified"] = True
-                    order["download_url"] = dl_url
-                    order["verified_at"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M:%S %p CST")
-                    await save_and_sync_records()
-                    
-                    await message.reply(
-                        f"🟢 **AUTOMATED CASH APP PAYMENT VERIFIED!**\n"
-                        f"🎙️ **Coach Steward:** I scanned your receipt screenshot via Gemini Vision and matched code **`{found_code}`** (**{order['track']}**)! "
-                        f"Your direct 24-bit R2 `.WAV` master download is now **UNLOCKED** on the Mainframe website!",
-                        view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
-                    )
-                    return
-            except Exception as e:
-                print(f"[RECEIPT AUTO-SCAN ERROR]: {e}")
-
     # Natural language Commissioner / Fighter Direct Matchmaking ("Coach line up a match", "match @f1 and @f2", etc.)
     match_intent_phrases = ["line up", "lineup", "match", "pair", "book", "set up", "make a fight", "make a bout", "versus", "vs"]
     if (bot.user in message.mentions or "coach" in msg) and any(k in msg for k in match_intent_phrases) and not any(w in msg for w in ["swap", "replace", "sub in", "substitute"]):
         if len(other_mentions) >= 2:
             answered_messages.add(message.id)
+            nl_spar = bool(re.search(r'\b(spar|sparring|exhibition|no\s*record)\b', msg))
             f1, f2 = other_mentions[0], other_mentions[1]
-            embed = build_tale_of_the_tape_embed(f1, f2, subtitle="Official Coach Steward Matchmaking — Step into the Riyadh Indoor Gym!")
-            await message.reply(
-                content=f"🔔 **OFFICIAL MATCHUP LOCKED BY THE CORNER:** {f1.mention} vs {f2.mention}! Touch gloves and upload the receipt to `#scorecard-submissions`!",
-                embed=embed,
-                view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
+            sub = (
+                "🟢 EXHIBITION / SPARRING (NO RECORD) — No Scorecard Required"
+                if nl_spar else
+                "🔴 OFFICIAL RECORD MATCH ([W-L-D-K]) — Scorecard Required"
             )
+            embed = build_tale_of_the_tape_embed(f1, f2, subtitle=sub)
+            hdr = (
+                f"🟢 **SPAR MATCHUP LOCKED (NO RECORD):** {f1.mention} vs {f2.mention}! Open sparring — no scorecard needed."
+                if nl_spar else
+                f"🔴 **RECORD MATCHUP LOCKED (FOR RECORD):** {f1.mention} vs {f2.mention}! Touch gloves and upload the receipt to `#scorecard-submissions`!"
+            )
+            await message.reply(content=hdr, embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
             return
         elif len(other_mentions) == 1:
             answered_messages.add(message.id)
@@ -2928,6 +2890,40 @@ async def on_message(message):
                         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
                     )
                     return
+
+    if is_creator and (bot.user in message.mentions or "coach" in msg):
+        # Natural-language SoundCloud plays update (e.g., "Coach update plays to 75,000" / "set soundcloud plays 75k")
+        if any(p in msg for p in ["play", "plays", "stream", "streams", "soundcloud"]) and any(v in msg for v in ["update", "set", "bump", "change", "put", "now at", "hit", "is at"]):
+            plays_match = re.search(r'(\d{1,3}(?:,\d{3})+|\d+(?:\.\d+)?\s*[kKmM]\+?)', message.content)
+            if plays_match:
+                answered_messages.add(message.id)
+                raw_plays = plays_match.group(1).strip().replace(" ", "").upper()
+                if not raw_plays.endswith("+"):
+                    raw_plays = raw_plays + "+"
+                SOUNDCLOUD_STATE["total_plays"] = raw_plays
+                SOUNDCLOUD_STATE["last_checked"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+                synced_ok = await save_and_sync_records()
+                await message.reply(
+                    f"🎙️ **Coach Steward:** Say less, Boss! Locked **SoundCloud Catalog Plays** at **`{raw_plays}`** and "
+                    + ("pushed straight to GitHub / **CGP Mainframe Hub**! 🌐" if synced_ok else "saved locally *(check `GITHUB_TOKEN` in Render so GitHub updates live)*!"),
+                    view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
+                )
+                return
+
+        # Natural-language Latest Track update (e.g., "Coach update latest track to Fake Superstars")
+        track_match = re.search(r'(?:latest track|newest track|new song|new track)\s*(?:to|is|=|:)\s*["\']?([^"\'\n]{2,80})["\']?', message.content, re.IGNORECASE)
+        if track_match:
+            answered_messages.add(message.id)
+            new_track = track_match.group(1).strip()
+            SOUNDCLOUD_STATE["latest_track"] = new_track
+            SOUNDCLOUD_STATE["last_checked"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+            synced_ok = await save_and_sync_records()
+            await message.reply(
+                f"🎙️ **Coach Steward:** Locked **Latest Track** to **`{new_track}`** and "
+                + ("synced live to **CGP Mainframe Hub**! 🌐" if synced_ok else "saved locally *(check `GITHUB_TOKEN` in Render)*!"),
+                view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
+            )
+            return
 
     if is_creator and (bot.user in message.mentions or "coach" in msg or "override" in msg or "rollback" in msg):
         if any(w in msg for w in ["swap", "replace", "sub in", "substitute"]) and len(other_mentions) >= 2:
@@ -3040,7 +3036,10 @@ async def on_message(message):
     is_mentioned = bot.user in message.mentions
     is_reply_to_bot = message.reference and message.reference.resolved and message.reference.resolved.author == bot.user
 
-    if "scorecard" in message.channel.name.lower() and message.attachments:
+    if message.attachments and (
+        "scorecard" in message.channel.name.lower()
+        or any(k in msg for k in ["scorecard", "compubox", "punch stats", "punchstat", "stat card"])
+    ):
         answered_messages.add(message.id)
         await process_and_broadcast_scorecard(message, require_tag=True)
         return
@@ -3455,7 +3454,10 @@ async def update_soundcloud(ctx, new_plays: str = None):
     """Updates the total SoundCloud play count in stats.json & syncs SoundCloud RSS feed to GitHub/Website."""
     sc_info = await sync_soundcloud_catalog_feed()
     if sc_info:
+        preserved_plays = SOUNDCLOUD_STATE.get("total_plays")
         SOUNDCLOUD_STATE.update(sc_info)
+        if preserved_plays and not sc_info.get("total_plays"):
+            SOUNDCLOUD_STATE["total_plays"] = preserved_plays
     if new_plays:
         SOUNDCLOUD_STATE["total_plays"] = new_plays.strip()
     SOUNDCLOUD_STATE["last_checked"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
@@ -3465,6 +3467,35 @@ async def update_soundcloud(ctx, new_plays: str = None):
         f"• **Total Plays:** `{SOUNDCLOUD_STATE.get('total_plays', '66.5K+')}` (Goal: `{SOUNDCLOUD_STATE.get('goal', '500K')}`)\n"
         f"• **Latest Track Detected:** `{SOUNDCLOUD_STATE.get('latest_track', 'Road to Undisputed')}`\n"
         f"• **GitHub / Website Ticker Push:** {'`LIVE ON MAINFRAME HUB`' if synced_ok else '`SAVED LOCALLY`'}"
+    )
+
+def apply_solo_compubox_to_record(rec_dict: dict, st: dict):
+    """Adds scanned CompuBox numbers directly to the fighter's cumulative stats.json profile for the website."""
+    if st.get("thrown", 0) <= 0 and st.get("landed", 0) <= 0:
+        return False
+    rec_dict["punches_landed"] = rec_dict.get("punches_landed", 0) + st.get("landed", 0)
+    rec_dict["punches_thrown"] = rec_dict.get("punches_thrown", 0) + st.get("thrown", 0)
+    rec_dict["body_landed"] = rec_dict.get("body_landed", 0) + st.get("body", 0)
+    rec_dict["power_landed"] = rec_dict.get("power_landed", 0) + st.get("power", 0)
+    rec_dict["knockdowns"] = rec_dict.get("knockdowns", 0) + st.get("kds", 0)
+    rec_dict["counters"] = rec_dict.get("counters", 0) + st.get("counters", 0)
+    t_th = rec_dict["punches_thrown"]
+    t_la = rec_dict["punches_landed"]
+    rec_dict["accuracy"] = f"{round((t_la / t_th) * 100, 1)}%" if t_th > 0 else rec_dict.get("accuracy", "0%")
+    return True
+
+@bot.command(name='settrack', aliases=['latesttrack', 'newtrack'])
+@commands.has_permissions(administrator=True)
+async def settrack_cmd(ctx, *, track_title: str = None):
+    """Updates the latest track shown in stats.json and pushes to the CGP Mainframe website."""
+    if not track_title:
+        return await ctx.send("❌ **Usage:** `!settrack Fake Superstars`")
+    SOUNDCLOUD_STATE["latest_track"] = track_title.strip()
+    SOUNDCLOUD_STATE["last_checked"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+    synced_ok = await save_and_sync_records()
+    await ctx.send(
+        f"🎵 **Latest Track Updated:** `{SOUNDCLOUD_STATE['latest_track']}`\n"
+        f"• **Website Sync:** {'`LIVE ON MAINFRAME HUB`' if synced_ok else '`SAVED LOCALLY (check GITHUB_TOKEN)`'}"
     )
 
 @bot.command(name='scanstats')
@@ -3536,43 +3567,6 @@ async def log_stats(ctx, member: discord.Member, thrown: int, landed: int, body:
     embed.add_field(name="Career Accuracy", value=f"`{rec.get('accuracy', '0%')}`", inline=True)
     embed.set_footer(text=f"GitHub / Website Sync: {'LIVE' if synced_ok else 'LOCAL'}")
     await ctx.send(embed=embed)
-@bot.command(name="verifyorder", aliases=["unlocktrack", "confirmwav", "unlockwav"])
-@commands.has_permissions(administrator=True)
-async def verifyorder_cmd(ctx, order_code: str = None):
-    """Commissioner command to verify a Cash App payment and unlock the .WAV download on the website."""
-    if not order_code:
-        return await ctx.send("❌ **Usage:** `!verifyorder CGP-WAV-01` (or `CGP-WAV-02` through `CGP-WAV-05`)")
-    code = order_code.upper().strip()
-    if code not in STORE_ORDERS_DB:
-        return await ctx.send(f"❌ Unknown order code `{code}`. Valid codes: `{', '.join(STORE_ORDERS_DB.keys())}`")
-
-    order = STORE_ORDERS_DB[code]
-    dl_url = await asyncio.to_thread(generate_r2_download_link, order["filename"], 7200)
-    order["verified"] = True
-    order["download_url"] = dl_url
-    order["verified_at"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M:%S %p CST")
-
-    await save_and_sync_records()
-    await ctx.send(
-        f"🟢 **PAYMENT VERIFIED & R2 MASTER UNLOCKED!**\n"
-        f"🎙️ **Coach Steward:** Order **`{code}`** (**{order['track']}**) is now **UNLOCKED** on the Mainframe Website! "
-        f"The buyer can click **Check Download Status** on the site right now to grab their 24-bit `.WAV` master!"
-    )
-
-@commands.has_permissions(administrator=True)
-@bot.command(name="lockorder", aliases=["resetorder"])
-async def lockorder_cmd(ctx, order_code: str = None):
-    """Resets an order code back to unverified after the buyer downloads their file."""
-    if not order_code:
-        return await ctx.send("❌ **Usage:** `!lockorder CGP-WAV-01`")
-    code = order_code.upper().strip()
-    if code not in STORE_ORDERS_DB:
-        return await ctx.send(f"❌ Unknown order code `{code}`.")
-    STORE_ORDERS_DB[code]["verified"] = False
-    STORE_ORDERS_DB[code]["download_url"] = ""
-    await save_and_sync_records()
-    await ctx.send(f"🔒 **Order `{code}` Reset:** Locked and ready for the next buyer!")
-
 @bot.command(name="store", aliases=["vault", "merch", "wavs", "shop"])
 async def store_cmd(ctx):
     """Inspects the live Cloudflare R2 cgpmastervault bucket and displays available .WAV masters & merch."""
@@ -3605,18 +3599,27 @@ async def newdrop_cmd(ctx, *, drop_details: str = "New 24-Bit Studio Master `.WA
         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
     )
 
-@bot.command(name="match", aliases=["pairfighters", "headtohead", "bookfight", "lineup", "makematch"])
-async def match_cmd(ctx, *, raw_args: str = ""):
-    """Pairs two fighters (via @mentions, names, or auto-picking 2 active contenders) and posts a Tale of the Tape."""
+async def _book_manual_pair(ctx, raw_args: str, force_mode: str = None):
+    if force_mode == "spar":
+        is_spar_mode = True
+    elif force_mode == "record":
+        is_spar_mode = False
+    else:
+        is_spar_mode = bool(re.search(r'\b(spar|sparring|exhibition|no\s*record)\b', raw_args, re.IGNORECASE))
+
     mentions = [m for m in ctx.message.mentions if m.id != bot.user.id and not m.bot]
     f1, f2 = None, None
-    notes = "Official Corner Matchmaking — Riyadh Indoor Gym | 8 Rounds | 1.5x Speed"
+    notes = (
+        "🟢 EXHIBITION / SPARRING (NO RECORD) — Riyadh Indoor Gym | No Scorecard Required"
+        if is_spar_mode else
+        "🔴 OFFICIAL RECORD MATCH ([W-L-D-K]) — Riyadh Indoor Gym | Scorecard Required"
+    )
 
     if len(mentions) >= 2:
         f1, f2 = mentions[0], mentions[1]
         cleaned_notes = re.sub(r'<@!?\d+>', '', raw_args).strip(" -vsVS,")
         if cleaned_notes:
-            notes = cleaned_notes
+            notes = f"{notes} | {cleaned_notes}"
     elif len(mentions) == 1:
         f1 = mentions[0]
         rem_text = re.sub(r'<@!?\d+>', '', raw_args).strip()
@@ -3630,7 +3633,6 @@ async def match_cmd(ctx, *, raw_args: str = ""):
         elif len(pair) == 1:
             f1 = pair[0]
 
-    # Auto-pick active/online fighters if 1 or 0 fighters were specified
     if not f1 or not f2:
         u_live, on_ready, idle_dnd = scan_online_contenders(ctx.guild, exclude_ids={bot.user.id} | ({f1.id} if f1 else set()))
         pool = u_live + on_ready + idle_dnd
@@ -3643,15 +3645,34 @@ async def match_cmd(ctx, *, raw_args: str = ""):
             f2 = random.choice(pool)
 
     if not f1 or not f2:
-        return await ctx.send("🎙️ **Coach Steward:** Need at least two contenders in the gym to lock in a bout! Tag two fighters like `!match @fighter1 @fighter2`.")
+        return await ctx.send("🎙️ **Coach Steward:** Need at least two contenders in the gym to lock in a bout! Tag two fighters like `!bookrecord @f1 @f2`.")
 
     embed = build_tale_of_the_tape_embed(f1, f2, subtitle=notes)
+    banner_txt = (
+        f"🟢 **MANUAL SPAR MATCHUP LOCKED (NO RECORD):** {f1.mention} vs {f2.mention}! Open sparring — no scorecard needed."
+        if is_spar_mode else
+        f"🔴 **MANUAL RECORD MATCHUP LOCKED (FOR RECORD):** {f1.mention} vs {f2.mention}! Touch gloves and upload your post-fight stat card to `#scorecard-submissions`!"
+    )
     await ctx.send(
-        content=f"🔔 **OFFICIAL MATCHUP LOCKED BY COACH STEWARD:** {f1.mention} vs {f2.mention}! Touch gloves and upload your post-fight stat card to `#scorecard-submissions`!",
+        content=banner_txt,
         embed=embed,
         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
     )
 
+@bot.command(name="bookrecord", aliases=["recordbout", "setrecordmatch"])
+async def bookrecord_cmd(ctx, *, raw_args: str = ""):
+    """Manually books two fighters for an OFFICIAL RECORD bout ([W-L-D-K] counts, scorecard required)."""
+    await _book_manual_pair(ctx, raw_args, force_mode="record")
+
+@bot.command(name="bookspar", aliases=["sparbout", "setsparmatch", "pairspar"])
+async def bookspar_cmd(ctx, *, raw_args: str = ""):
+    """Manually books two fighters for NO-RECORD sparring (exhibition, no scorecard required)."""
+    await _book_manual_pair(ctx, raw_args, force_mode="spar")
+
+@bot.command(name="match", aliases=["pairfighters", "headtohead", "bookfight", "lineup", "makematch"])
+async def match_cmd(ctx, *, raw_args: str = ""):
+    """Pairs two fighters for RECORD (default) or SPAR if 'spar'/'exhibition' is included, and posts a Tale of the Tape."""
+    await _book_manual_pair(ctx, raw_args, force_mode=None)
 # ================= REEL VAULT EMBED ADMIN COMMANDS =================
 @bot.command(name="addreel")
 @commands.has_permissions(administrator=True)
@@ -3720,6 +3741,18 @@ async def removereel(ctx, index: int):
 @bot.command(aliases=["howto", "playbook", "command", "commands", "manual", "about", "whoareyou", "helpme"])
 async def guide(ctx):
     await send_coach_guide(ctx.channel)
+
+@bot.command(name="findmatch", aliases=["recordmatch", "rankedmatch", "matchforrecord"])
+async def findmatch(ctx, member: discord.Member = None):
+    """Pairs a fighter for an OFFICIAL RECORD bout ([W-L-D-K] counts, scorecard required)."""
+    target = member or ctx.author
+    await handle_online_matchmaking(ctx.channel, target, scan_only=False, mode="record")
+
+@bot.command(name="findspar", aliases=["sparfind", "exhibition", "openspar"])
+async def findspar(ctx, member: discord.Member = None):
+    """Pairs a fighter for NO-RECORD sparring (exhibition, no scorecard required)."""
+    target = member or ctx.author
+    await handle_online_matchmaking(ctx.channel, target, scan_only=False, mode="spar")
 
 @bot.command(aliases=["findopponent", "matchmake", "pair"])
 async def findfight(ctx, member: discord.Member = None):
@@ -4053,22 +4086,61 @@ async def fightrecap(ctx, winner: discord.Member = None, loser: discord.Member =
     if corner_ch.id != ctx.channel.id:
         await ctx.send(f"✅ **Post-Fight Ringside Report broadcasted in {corner_ch.mention}!**")
 
+def append_fight_log_entry(rec: dict, result_label: str, opponent_label: str, method_label: str = "DEC", punches_str: str = ""):
+    if not isinstance(rec, dict):
+        return
+    logs = rec.setdefault("fight_log", [])
+    stamp = datetime.datetime.now(CENTRAL_TZ).strftime("%m/%d")
+    detail = f" ({punches_str})" if punches_str else ""
+    entry = f"[{stamp}] {result_label} vs {opponent_label} — {method_label}{detail}"
+    logs.append(entry)
+    if len(logs) > 8:
+        del logs[:-8]
+
 @bot.command(aliases=["stats", "recordbook"])
 async def mystats(ctx, member: discord.Member = None):
     target = member or ctx.author
     if target.id in FIGHTER_RECORDS:
         data = FIGHTER_RECORDS[target.id]
+        wins = data.get("wins", 0)
+        losses = data.get("losses", 0)
         draws = data.get("draws", 0)
         kos = data.get("kos", 0)
         gt = data.get("golden_tickets", 0)
-        status = "✅ Official & Verified Scorecard" if data.get("verified") else "⏳ Pending Scorecard Verification in #scorecard-submissions"
+        landed = data.get("punches_landed", 0)
+        thrown = data.get("punches_thrown", 0)
+        acc = data.get("accuracy", "0%")
+        body = data.get("body_landed", 0)
+        power = data.get("power_landed", 0)
+        kds = data.get("knockdowns", 0)
+        counters = data.get("counters", 0)
+        total_bouts = wins + losses + draws
+        win_pct = f"{round((wins / total_bouts) * 100, 1)}%" if total_bouts > 0 else "0%"
+        ko_rate = f"{round((kos / wins) * 100, 1)}%" if wins > 0 else "0%"
+        status = "✅ Verified Mainframe File" if data.get("verified") else "⏳ Pending Scorecard Verification"
+
+        logs = data.get("fight_log", [])
+        if logs:
+            recent_log_block = "\n".join([f"• {line}" for line in logs[-5:]])
+        else:
+            recent_log_block = "• *No logged bouts yet — submit a scorecard with `@opponent` or log a solo fight.*"
+
+        if wins > losses and kos >= max(1, wins // 2):
+            hbo_line = "🎙️ **HBO Tale:** Heavy hands and real pressure—this fighter makes opponents pay when they overcommit."
+        elif total_bouts == 0:
+            hbo_line = "🎙️ **HBO Tale:** Clean slate on the ledger—time to step through the ropes and put real tape on file."
+        else:
+            hbo_line = "🎙️ **HBO Tale:** Battle-tested Mainframe resume—every round shapes the climb back to the title picture."
+
         embed = discord.Embed(
-            title="🏆 OFFICIAL CGP MAINFRAME GYM FIGHTER FILE 🏆",
+            title=f"📺 HBO RINGSIDE DOSSIER // {clean_base_name(target.display_name).upper()}",
             description=(
-                f"**Fighter:** {target.mention}\n"
-                f"**Unified Record:** **`[{data['wins']}W-{data['losses']}L-{draws}D-{kos}K]`**\n"
-                f"**Golden Tickets ($20 Credits):** 🎫 `{gt}`\n"
-                f"**Status:** {status}"
+                f"{hbo_line}\n\n"
+                f"**Fighter:** {target.mention} • {status}\n"
+                f"**Official Ledger:** **`[{wins}W - {losses}L - {draws}D - {kos}K]`** (`{win_pct}` Win | `{ko_rate}` KO Rate)\n"
+                f"**CompuBox Totals:** `{landed}/{thrown}` Landed (`{acc}`) • Body: `{body}` • Power: `{power}` • KDs: `{kds}` • Counters: `{counters}`\n"
+                f"**Golden Tickets:** 🎫 `{gt}`\n\n"
+                f"### 📋 RECENT FIGHT LOG (LAST {min(len(logs), 5) if logs else 0}):\n{recent_log_block}"
             ),
             color=discord.Color.gold(),
             url=MAINFRAME_HUB_URL
@@ -4329,6 +4401,8 @@ async def mywin_cmd(ctx, *, details: str = ""):
     rec["verified"] = True
 
     stats_added = apply_solo_compubox_to_record(rec, scanned_stats)
+    win_p_str = f"{scanned_stats['landed']}/{scanned_stats['thrown']}" if scanned_stats.get("thrown", 0) > 0 else ""
+    append_fight_log_entry(rec, "W", opponent_name, "KO" if is_ko else "DEC", win_p_str)
     deduplicate_fighter_records(uid, base_name)
     synced_ok = await save_and_sync_records()
 
@@ -4397,6 +4471,8 @@ async def myloss_cmd(ctx, *, opponent_name: str = "Online Challenger"):
     rec["verified"] = True
 
     stats_added = apply_solo_compubox_to_record(rec, scanned_stats)
+    loss_p_str = f"{scanned_stats['landed']}/{scanned_stats['thrown']}" if scanned_stats.get("thrown", 0) > 0 else ""
+    append_fight_log_entry(rec, "L", opponent_name, "DEC", loss_p_str)
     deduplicate_fighter_records(uid, base_name)
     synced_ok = await save_and_sync_records()
 
@@ -4441,43 +4517,6 @@ CORS_HEADERS = {
     "Access-Control-Allow-Headers": "Content-Type"
 }
 
-last_order_ping_time = {}
-
-async def handle_ping(request):
-    return web.Response(text="Coach Steward is awake and running the CGP Mainframe Gym & Cloudflare R2 Store!", headers=CORS_HEADERS)
-
-async def handle_check_order(request):
-    code = request.match_info.get("order_code", "").upper().strip()
-    order = STORE_ORDERS_DB.get(code)
-    if not order:
-        return web.json_response({"success": False, "error": "Invalid order reference code."}, status=404, headers=CORS_HEADERS)
-
-    # If the buyer clicked "I Sent Payment — Check Status" (?notify=1), alert Clone Geek in Discord!
-    if request.query.get("notify") == "1" and not order.get("verified"):
-        now_ts = asyncio.get_event_loop().time()
-        if now_ts - last_order_ping_time.get(code, 0) > 60:
-            last_order_ping_time[code] = now_ts
-            for guild in bot.guilds:
-                corner_ch = get_coaches_corner_channel(guild)
-                if corner_ch:
-                    asyncio.create_task(corner_ch.send(
-                        f"🚨 **LIVE WEBSITE STORE CHECKOUT ALERT!** 🚨\n"
-                        f"🎙️ **Coach Steward:** <@{CREATOR_ID}>, a buyer on the Mainframe Website just clicked **'I Sent Payment'** for Order **`{code}`** (**{order['track']}** — `$2.00`)!\n"
-                        f"👉 Check your **PayPal / Cash App** notifications—if the $2.00 is in, type **`!verifyorder {code}`** right here (or have them drop their screenshot) to unlock their `.WAV` download instantly!"
-                    ))
-                break
-
-    if not order.get("verified"):
-        return web.json_response({"success": True, "verified": False, "track": order["track"]}, headers=CORS_HEADERS)
-
-    dl_url = await asyncio.to_thread(generate_r2_download_link, order["filename"], 3600)
-    return web.json_response({
-        "success": True,
-        "verified": True,
-        "track": order["track"],
-        "download_url": dl_url or order.get("download_url", "")
-    }, headers=CORS_HEADERS)
-
 async def self_ping_loop():
     await bot.wait_until_ready()
     await asyncio.sleep(120)
@@ -4494,7 +4533,6 @@ async def self_ping_loop():
 async def start_web_server():
     app = web.Application()
     app.router.add_get('/', handle_ping)
-    app.router.add_get('/api/check-order/{order_code}', handle_check_order)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.environ.get("PORT", 8080))

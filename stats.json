@@ -847,6 +847,22 @@
         "counters": 0,
         "accuracy": "0%"
     },
+    "882231043426512957": {
+        "name": "Hymas",
+        "wins": 0,
+        "losses": 0,
+        "kos": 0,
+        "verified": true,
+        "draws": 0,
+        "golden_tickets": 0,
+        "punches_landed": 0,
+        "punches_thrown": 0,
+        "body_landed": 0,
+        "power_landed": 0,
+        "knockdowns": 0,
+        "counters": 0,
+        "accuracy": "0%"
+    },
     "746781918456184852": {
         "name": "tonysly",
         "wins": 0,
@@ -1121,9 +1137,9 @@
     },
     "1409789020971470909": {
         "name": "Roy\ud83c\uddf2\ud83c\uddfd\ud83c\uddf2\ud83c\uddfd\ud83c\uddf2\ud83c\uddfd",
-        "wins": 1,
+        "wins": 0,
         "losses": 0,
-        "kos": 1,
+        "kos": 0,
         "verified": true,
         "draws": 0,
         "golden_tickets": 0,
@@ -1234,7 +1250,7 @@
     "1279476207603290197": {
         "name": "Clone_Geek",
         "wins": 0,
-        "losses": 1,
+        "losses": 0,
         "kos": 0,
         "verified": true,
         "draws": 0,
@@ -1695,155 +1711,26 @@
         "counters": 0,
         "accuracy": "0%"
     },
-    "857027373927759912": {
-        "name": "AshAxn",
-        "wins": 0,
-        "losses": 0,
-        "draws": 0,
-        "kos": 0,
-        "golden_tickets": 0,
-        "verified": true
-    },
-    "_tournament": {
-        "active": false,
-        "status": "registration",
-        "tier": "open",
-        "title": "SUNDAY SPAR WARS 8-MAN BRACKET",
-        "max_slots": 8,
-        "entrants": [],
-        "entrant_names": {},
-        "matches": {
-            "QF1": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Quarterfinal #1 (Seed #1 vs #8)"
-            },
-            "QF2": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Quarterfinal #2 (Seed #4 vs #5)"
-            },
-            "QF3": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Quarterfinal #3 (Seed #2 vs #7)"
-            },
-            "QF4": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Quarterfinal #4 (Seed #3 vs #6)"
-            },
-            "SF1": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Semifinal #1 (Winner QF1 vs QF2)"
-            },
-            "SF2": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Semifinal #2 (Winner QF3 vs QF4)"
-            },
-            "F1": {
-                "p1": null,
-                "p2": null,
-                "winner": null,
-                "label": "Championship Final (Winner SF1 vs SF2)"
-            }
-        },
-        "champion": null,
-        "champion_name": null,
-        "history_log": [],
-        "channel_id": null,
-        "message_id": null,
-        "updated_at": "2026-12-23 10:08:42 PM CST"
-    },
-    "_store_orders": {
-        "CGP-WAV-01": {
-            "track": "Run It Back (Clone Geek Remix)",
-            "filename": "Run It Back Clone Geek Remix.wav",
-            "verified": false,
-            "download_url": ""
-        },
-        "CGP-WAV-02": {
-            "track": "The Clock Out Remix",
-            "filename": "The Clock out Remix.wav",
-            "verified": false,
-            "download_url": ""
-        },
-        "CGP-WAV-03": {
-            "track": "The Gilded Curtain",
-            "filename": "The Gilded Curtain.wav",
-            "verified": false,
-            "download_url": ""
-        },
-        "CGP-WAV-04": {
-            "track": "The Last Registry",
-            "filename": "The Last Registry.wav",
-            "verified": false,
-            "download_url": ""
-        },
-        "CGP-WAV-05": {
-            "track": "Winter Blues",
-            "filename": "Winter Blues (1).wav",
-            "verified": false,
-            "download_url": ""
-        }
-    },
-    "_last_synced": "2026-12-23T22:08:42.111247-06:00",
-    "_soundcloud": {
-        "total_plays": "66.5K+",
-        "goal": "500K",
-        "latest_track": "Road to Undisputed",
-        "last_checked": ""
-    },
     "video_archive": [
         {
-            "title": "Join The CGP Squad!!",
-            "embed_url": "http://www.youtube.com/watch?v=2YWdbpAZqxc",
-            "date": "2026-12-17",
-            "platform": "YouTube"
+            "title": "CGP Promo \u2014 Clone Story - Cgp",
+            "filename": "Clone Story - CGP.mp4",
+            "date": "2026-11-06",
+            "platform": "TikTok & YouTube Shorts",
+            "embed_url": ""
         },
         {
-            "title": "Welcome Official Music Video",
-            "embed_url": "https://www.youtube.com/embed/pPEo_8ikZSw",
-            "date": "2026-12-14",
-            "platform": "YouTube"
-        },
-        {
-            "title": "CGP - Neighbor in the Dark RE-Mastered",
-            "embed_url": "https://www.youtube.com/embed/4cOO8RpzYXY",
-            "date": "2026-12-13",
-            "platform": "YouTube"
-        },
-        {
-            "title": "CGP Mainframe Commercial",
-            "embed_url": "https://www.youtube.com/embed/BNAj3Xhc86g",
-            "date": "2026-12-13",
-            "platform": "YouTube"
-        },
-        {
-            "title": "WORLD PREMIERE: Receipts & R\u00e9sum\u00e9 (Official Album Teaser) | Clone Geek Productions",
-            "embed_url": "https://www.youtube.com/embed/nrAVy_nwNfk",
-            "date": "2026-12-13",
-            "platform": "YouTube"
-        },
-        {
-            "title": "Winter Blues (Official Video) \u2014 Clone Geek | Geek Show Available Now",
-            "embed_url": "https://www.youtube.com/embed/xxrz1P1K5ME",
-            "date": "2026-12-13",
-            "platform": "YouTube"
-        },
-        {
-            "title": "Third Ward Nights- Clone Geek",
-            "embed_url": "https://www.youtube.com/embed/3jk1gVZUpGs",
-            "date": "2026-12-13",
-            "platform": "YouTube"
+            "title": "CGP Promo \u2014 This Road - Cgp",
+            "filename": "This Road - CGP.mp4",
+            "date": "2026-11-06",
+            "platform": "TikTok & YouTube Shorts",
+            "embed_url": ""
         }
-    ]
+    ],
+    "_soundcloud": {
+        "total_plays": "73,986+",
+        "goal": "500K",
+        "latest_track": "Fake Superstars",
+        "last_checked": "2026-12-26"
+    }
 }
