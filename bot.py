@@ -4293,15 +4293,36 @@ async def history(ctx):
 async def rules(ctx):
     await ctx.send(f"🥊 **CGP Mainframe Gym Protocol:** Riyadh Indoor Gym | 8-Man Brackets | 8/12 Rounds | 1.5x Speed | Strict Ref | Upload all scorecards to `#scorecard-submissions` with an `@opponent` tag!\n🔗 {MAINFRAME_HUB_URL}", view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
 
+
 @bot.command()
 async def drop(ctx, track_url: str, *, track_title: str):
     try:
         await ctx.message.delete()
     except Exception:
         pass
+
     channel = get_music_channel(ctx.guild) or ctx.channel
-    embed = discord.Embed(title=f"🚨 NEW CGP MAINFRAME GYM TRANSMISSION: {track_title.upper()} 🚨", description=f"**{track_title}** is LIVE on SoundCloud & available in 24-bit `.WAV` in the R2 Vault (`!store`)!\n\n*Stream full track to beat the algorithm!*", color=discord.Color.red(), url=track_url)
-    await channel.send(content="@everyone Tap in! 👇", embed=embed, view=PromoButtons(track_url))
+    clean_title = track_title.strip()
+
+    embed = discord.Embed(
+        title=f"🚨 CGP SOUND LAB // {clean_title.upper()}",
+        description=(
+            f"🎙️ **Coach Steward:** Stop scrolling—**Clone Geek Productions** just put **{clean_title}** on the speakers.\n\n"
+            f"🔥 **Run It Up:** [Stream on SoundCloud]({track_url})\n"
+            f"💿 **Label:** Registry Records / CGP Mainframe\n"
+            f"🛒 **Masters & Vault:** `!store` or [Mainframe Hub]({MAINFRAME_HUB_URL})"
+        ),
+        color=discord.Color.from_rgb(230, 25, 25),
+        url=track_url
+    )
+    embed.set_author(name="CLONE GEEK PRODUCTIONS • OFFICIAL DROP")
+    embed.set_footer(text="Full listen + like/comment feeds the algorithm • CGP Mainframe")
+
+    await channel.send(
+        content=f"@everyone 🔊 **{clean_title.upper()}** just hit the Mainframe—tap in before the next round.",
+        embed=embed,
+        view=PromoButtons(track_url)
+    )
 
 # ================= SIMPLE SOLO ONLINE COMMANDS (CREATOR & COACH ONLY + AI COMPUBOX SCAN) =================
 def is_commissioner_or_coach(ctx):
