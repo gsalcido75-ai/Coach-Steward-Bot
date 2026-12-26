@@ -4530,6 +4530,9 @@ async def self_ping_loop():
                 print(f"[Keep-Alive] Ping notice: {e}")
             await asyncio.sleep(600)
 
+async def handle_ping(request):
+    return web.Response(text="Coach Steward is awake and running the CGP Mainframe Gym!", headers=CORS_HEADERS)
+
 async def start_web_server():
     app = web.Application()
     app.router.add_get('/', handle_ping)
