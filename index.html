@@ -811,6 +811,60 @@
             font-family: 'Orbitron', sans-serif;
             margin-top: 20px;
         }
+
+        /* RANK PILLS & UNDISPUTED VERIFIED BADGE */
+        .fighter-cell {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+        }
+        .rank-pill {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 9px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            line-height: 1.2;
+            border: 1px solid transparent;
+        }
+        .rank-pill.bronze {
+            background: rgba(205, 127, 50, 0.16);
+            color: #e09f5a;
+            border-color: rgba(205, 127, 50, 0.45);
+        }
+        .rank-pill.silver {
+            background: rgba(192, 192, 192, 0.16);
+            color: #e2e8f0;
+            border-color: rgba(203, 213, 225, 0.5);
+        }
+        .rank-pill.gold {
+            background: rgba(255, 204, 0, 0.16);
+            color: var(--gold);
+            border-color: rgba(255, 204, 0, 0.5);
+        }
+        .rank-pill.undisputed {
+            background: rgba(0, 229, 255, 0.18);
+            color: var(--neon-blue);
+            border-color: var(--neon-blue);
+            box-shadow: 0 0 8px rgba(0, 229, 255, 0.28);
+        }
+        .verified-badge-pill {
+            background: rgba(0, 230, 118, 0.14);
+            color: var(--green);
+            border: 1px solid rgba(0, 230, 118, 0.55);
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 6px;
+            border-radius: 10px;
+            letter-spacing: 0.3px;
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
     </style>
 </head>
 <body>
@@ -1220,7 +1274,7 @@
             const rowsHtml = activeUploaders.length ? activeUploaders.map((f, idx) => `
                 <tr>
                     <td>#${idx + 1}</td>
-                    <td><strong>${f.name}</strong></td>
+                    <td><span class="fighter-cell"><strong>${f.name}</strong> <span class="rank-pill ${String(f.rank || 'Bronze').toLowerCase()}">${f.rank || 'Bronze'}</span> ${f.undisputed_verified ? '<span class="verified-badge-pill" title="Undisputed Verified">🏅</span>' : ''}</span></td>
                     <td class="num">${f.wins}-${f.losses}-${f.draws} (${f.kos} KO)</td>
                     <td class="num">${f.punches_landed} / ${f.punches_thrown}</td>
                     <td class="num" style="color:var(--green);font-weight:800;">${f.accuracy}</td>
@@ -1303,9 +1357,16 @@
                     const landed = f.punches_landed || 0;
                     const accuracy = f.accuracy || '-';
 
+                    const tierKey = String(f.rank || 'Bronze').toLowerCase();
+                    const tierIcon = tierKey === 'undisputed' ? '👑' : (tierKey === 'gold' ? '🥇' : (tierKey === 'silver' ? '🥈' : '🥉'));
+                    const rankPillHtml = `<span class="rank-pill ${tierKey}">${tierIcon} ${f.rank || 'Bronze'}</span>`;
+                    const verifiedHtml = f.undisputed_verified
+                        ? `<span class="verified-badge-pill" title="Undisputed Verified All-Time Record">🏅 Verified</span>`
+                        : '';
+
                     return `<tr class="${i === 0 ? 'rank-1' : ''}">
                         <td>#${i + 1}</td>
-                        <td><strong>${f.name}</strong></td>
+                        <td><span class="fighter-cell"><strong>${f.name}</strong> ${rankPillHtml} ${verifiedHtml}</span></td>
                         <td class="num">${f.wins}</td>
                         <td class="num">${f.losses}</td>
                         <td class="num">${draws}</td>
@@ -1369,7 +1430,10 @@
                             power_landed: Number(v.power_landed ?? 0),
                             knockdowns: Number(v.knockdowns ?? 0),
                             counters: Number(v.counters ?? 0),
-                            accuracy: v.accuracy || '0%'
+                            accuracy: v.accuracy || '0%',
+                            rank: v.rank || 'Bronze',
+                            undisputed_verified: Boolean(v.undisputed_verified),
+                            verified_badge: v.verified_badge || ''
                         }))
                         .sort((a, b) => b.wins - a.wins || b.kos - a.kos || a.losses - b.losses);
 
@@ -1502,87 +1566,5 @@
             setInterval(syncMainframe, 15000);
         })();
     </script>
-
-
-<!-- CGP_ESPN_TOURNAMENT_WIRE_START -->
-<section id="cgp-espn-tourney-wire" style="max-width:1100px;margin:28px auto;padding:22px;background:linear-gradient(145deg,#0d0d11,#161822);border:2px solid #d4af37;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.75);color:#f5f5f7;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:2px solid #2b2f42;padding-bottom:12px;margin-bottom:16px;">
-    <div>
-      <span style="background:#e62429;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;">🥊 LIVE ESPN COMPUBOX TOURNAMENT WIRE</span>
-      <h2 id="cgp-tourney-title" style="margin:8px 0 0 0;font-size:24px;color:#ffd700;text-transform:uppercase;letter-spacing:0.5px;">CGP MAINFRAME GYM 8-MAN BRACKET</h2>
-    </div>
-    <div id="cgp-tourney-status-badge" style="background:#1f2437;border:1px solid #d4af37;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;color:#00ff88;">
-      Scanning Mainframe Bracket...
-    </div>
-  </div>
-  <div id="cgp-tourney-meta" style="font-size:14px;color:#b8c0d4;margin-bottom:18px;"></div>
-  <div id="cgp-tourney-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;"></div>
-</section>
-<script>
-(async function loadCGPTourneyWire(){
-  async function fetchFreshStats() {
-    const bust = Date.now();
-    const urls = [
-      'https://raw.githubusercontent.com/gsalcido75-ai/Coach-Steward-Bot/main/stats.json?t=' + bust,
-      'stats.json?t=' + bust
-    ];
-    for (const u of urls) {
-      try {
-        const r = await fetch(u, { cache: 'no-store' });
-        if (r.ok) return await r.json();
-      } catch (e) {}
-    }
-    return null;
-  }
-  try {
-    const data = await fetchFreshStats();
-    if (!data) return;
-    const t = data._tournament;
-    const titleEl = document.getElementById('cgp-tourney-title');
-    const badgeEl = document.getElementById('cgp-tourney-status-badge');
-    const metaEl = document.getElementById('cgp-tourney-meta');
-    const gridEl = document.getElementById('cgp-tourney-grid');
-    if (!t || (!t.active && (!t.entrants || t.entrants.length === 0) && !t.champion)) {
-      titleEl.textContent = 'CGP MAINFRAME GYM — OPEN GYM & VERIFIED SPARRING';
-      badgeEl.textContent = '🟢 STANDBY FOR NEXT 8-MAN BRACKET';
-      metaEl.textContent = 'All verified scorecards uploaded in #scorecard-submissions count toward official [W-L-D-K] rankings.';
-      gridEl.innerHTML = '';
-      return;
-    }
-    titleEl.textContent = '🏆 ' + (t.title || '8-MAN CHAMPIONSHIP BRACKET');
-    badgeEl.textContent = t.status === 'completed' ? '👑 TOURNAMENT COMPLETED' : ('🔥 STAGE: ' + (t.status || 'ACTIVE').toUpperCase());
-    const resolveName = (uid) => {
-      if (!uid) return 'TBD';
-      const rec = data[String(uid)];
-      if (rec && rec.name) return rec.name + ' [' + (rec.wins||0) + 'W-' + (rec.losses||0) + 'L-' + (rec.draws||0) + 'D-' + (rec.kos||0) + 'K]';
-      if (t.entrant_names && t.entrant_names[String(uid)]) return t.entrant_names[String(uid)];
-      return 'Fighter #' + uid;
-    };
-    metaEl.innerHTML = '<strong>Tier:</strong> ' + (t.tier || 'open').toUpperCase() + ' &nbsp;|&nbsp; <strong>Seeds Locked:</strong> ' + ((t.entrants||[]).length) + '/8' + (t.champion ? ' &nbsp;|&nbsp; 👑 <strong>Champion:</strong> ' + resolveName(t.champion) : '');
-    const m = t.matches || {};
-    const renderCard = (code, obj) => {
-      if (!obj) return '';
-      const p1 = resolveName(obj.p1);
-      const p2 = resolveName(obj.p2);
-      const w = obj.winner ? resolveName(obj.winner) : null;
-      return '<div style="background:#1d2233;border-left:4px solid ' + (w ? '#00ff88' : '#ffd700') + ';padding:10px 12px;border-radius:6px;margin-bottom:10px;">' +
-        '<div style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;">' + code + ' — ' + (obj.label || '') + '</div>' +
-        '<div style="margin-top:6px;font-size:14px;">🔴 ' + p1 + '</div>' +
-        '<div style="margin-top:4px;font-size:14px;">🔵 ' + p2 + '</div>' +
-        (w ? '<div style="margin-top:6px;font-size:12px;color:#00ff88;font-weight:700;">✅ Winner: ' + w + '</div>' : '') +
-      '</div>';
-    };
-    gridEl.innerHTML =
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">QUARTERFINALS</h3>' +
-      renderCard('QF1', m.QF1) + renderCard('QF2', m.QF2) + renderCard('QF3', m.QF3) + renderCard('QF4', m.QF4) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">SEMIFINALS</h3>' +
-      renderCard('SF1', m.SF1) + renderCard('SF2', m.SF2) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">CHAMPIONSHIP FINALS</h3>' +
-      renderCard('F1', m.F1) + '</div>';
-  } catch (e) { console.warn('CGP Tourney Wire:', e); }
-})();
-</script>
-<!-- CGP_ESPN_TOURNAMENT_WIRE_END -->
-
 </body>
 </html>

@@ -1100,7 +1100,7 @@ def write_records_to_disk():
     file_path = STATS_FILE_PATH
     export_payload = {}
     for k, v in FIGHTER_RECORDS.items():
-        entry = dict(v)
+        entry = ensure_record_buckets(dict(v))
         entry["rank"] = get_cgp_rank(entry)
         export_payload[str(k)] = entry
     export_payload["_tournament"] = ACTIVE_TOURNAMENT
@@ -1960,6 +1960,72 @@ RANK_TIERS = {
     "Undisputed": {"emoji": "👑", "min_wins": 15}
 }
 
+
+def ensure_record_buckets(rec: dict) -> dict:
+    """Single-ledger cumulative model: ranked + spar baselines, live fights add on top."""
+    if not isinstance(rec, dict):
+        return rec
+    w = int(rec.get("wins", 0))
+    l = int(rec.get("losses", 0))
+    d = int(rec.get("draws", 0))
+    k = int(rec.get("kos", 0))
+    rk = rec.setdefault("ranked", {
+        "wins": w, "losses": l, "draws": d, "kos": k,
+        "punches_landed": int(rec.get("punches_landed", 0)),
+        "punches_thrown": int(rec.get("punches_thrown", 0)),
+        "body_landed": int(rec.get("body_landed", 0)),
+        "power_landed": int(rec.get("power_landed", 0)),
+        "knockdowns": int(rec.get("knockdowns", 0)),
+        "counters": int(rec.get("counters", 0)),
+        "accuracy": rec.get("accuracy", "0%")
+    })
+    sp = rec.setdefault("spar", {
+        "wins": 0, "losses": 0, "draws": 0, "kos": 0,
+        "punches_landed": 0, "punches_thrown": 0,
+        "body_landed": 0, "power_landed": 0,
+        "knockdowns": 0, "counters": 0,
+        "accuracy": "0%"
+    })
+    if w > int(rk.get("wins", 0)): rk["wins"] = w
+    if l > int(rk.get("losses", 0)): rk["losses"] = l
+    if d > int(rk.get("draws", 0)): rk["draws"] = d
+    if k > int(rk.get("kos", 0)): rk["kos"] = k
+    rec["wins"] = int(rk.get("wins", 0))
+    rec["losses"] = int(rk.get("losses", 0))
+    rec["draws"] = int(rk.get("draws", 0))
+    rec["kos"] = int(rk.get("kos", 0))
+    rec["punches_landed"] = int(rk.get("punches_landed", 0))
+    rec["punches_thrown"] = int(rk.get("punches_thrown", 0))
+    rec["body_landed"] = int(rk.get("body_landed", 0))
+    rec["power_landed"] = int(rk.get("power_landed", 0))
+    rec["knockdowns"] = int(rk.get("knockdowns", 0))
+    rec["counters"] = int(rk.get("counters", 0))
+    rec["accuracy"] = rk.get("accuracy", "0%")
+    return rec
+
+def add_fight_delta_to_bucket(rec: dict, bucket_name: str, win_d: int = 0, loss_d: int = 0, draw_d: int = 0, ko_d: int = 0, cb_stats: dict = None):
+    """Adds live Discord fight results directly onto the fighter's existing ranked or spar baseline."""
+    rec = ensure_record_buckets(rec)
+    b = rec["spar"] if bucket_name == "spar" else rec["ranked"]
+    b["wins"] = int(b.get("wins", 0)) + int(win_d)
+    b["losses"] = int(b.get("losses", 0)) + int(loss_d)
+    b["draws"] = int(b.get("draws", 0)) + int(draw_d)
+    b["kos"] = int(b.get("kos", 0)) + int(ko_d)
+    if cb_stats:
+        b["punches_landed"] = int(b.get("punches_landed", 0)) + int(cb_stats.get("landed", 0))
+        b["punches_thrown"] = int(b.get("punches_thrown", 0)) + int(cb_stats.get("thrown", 0))
+        b["body_landed"] = int(b.get("body_landed", 0)) + int(cb_stats.get("body", 0))
+        b["power_landed"] = int(b.get("power_landed", 0)) + int(cb_stats.get("power", 0))
+        b["knockdowns"] = int(b.get("knockdowns", 0)) + int(cb_stats.get("kds", 0))
+        b["counters"] = int(b.get("counters", 0)) + int(cb_stats.get("counters", 0))
+        th = int(b["punches_thrown"])
+        la = int(b["punches_landed"])
+        b["accuracy"] = f"{round((la / th) * 100, 1)}%" if th > 0 else b.get("accuracy", "0%")
+    ensure_record_buckets(rec)
+    rec["rank"] = get_cgp_rank(rec)
+    return rec
+
+
 def get_cgp_rank(rec: dict) -> str:
     wins = int(rec.get("wins", 0))
     losses = int(rec.get("losses", 0))
@@ -1979,6 +2045,28 @@ def get_rank_badge(rec: dict) -> str:
     emoji = RANK_TIERS.get(rank, {}).get("emoji", "🥉")
     return f"{emoji} {rank}"
 
+def apply_alltime_scan_to_bucket(rec: dict, bucket_name: str, scan: dict, overrides: dict = None):
+    rec = ensure_record_buckets(rec)
+    b = rec["spar"] if bucket_name == "spar" else rec["ranked"]
+    overrides = overrides or {}
+    for k in ("wins", "losses", "draws", "kos"):
+        if overrides.get(k) is not None:
+            b[k] = int(overrides[k])
+        elif scan.get(k) is not None:
+            b[k] = int(scan[k])
+    baseline_meta = b.setdefault("alltime_baseline", {})
+    for mk in ("total_fights", "rounds_boxed", "win_streak", "win_rate"):
+        if scan.get(mk) is not None:
+            baseline_meta[mk] = scan[mk]
+    baseline_meta["source"] = "undisputed_alltime_screenshot"
+    baseline_meta["updated_at"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+    if scan.get("gamertag") and scan.get("gamertag").upper() != "UNKNOWN":
+        rec["undisputed_gamertag"] = scan["gamertag"]
+    ensure_record_buckets(rec)
+    rec["rank"] = get_cgp_rank(rec)
+    return rec
+
+
 def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_screenshot") -> dict:
     rec["verified"] = True
     rec["undisputed_verified"] = True
@@ -1991,14 +2079,21 @@ def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_s
 async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "") -> dict:
     global last_ai_call_time
     prompt = (
-        f"You are verifying an Undisputed boxing game all-time stats screenshot for Discord user '{uploader_name}'. "
+        f"You are reading an Undisputed boxing game ALL-TIME RECORD summary screenshot for Discord user '{uploader_name}'. "
         f"Caption: '{caption}'.\n"
-        "Extract integers if clearly visible (use -1 if not visible):\n"
-        "MATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
-        "WINS: -1\nLOSSES: -1\nDRAWS: -1\nKOS: -1\nPUNCHES_LANDED: -1\nPUNCHES_THROWN: -1\nSUMMARY: one short sentence"
+        "Note: Undisputed all-time screens show record summaries (fights, wins, KO wins, rounds boxed, win streak, win rate), NOT lifetime CompuBox punch totals.\n"
+        "Extract visible integers (use -1 if not visible):\n"
+        "GAMERTAG: UNKNOWN\nMATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
+        "TOTAL_FIGHTS: -1\nWINS: -1\nLOSSES: -1\nDRAWS: -1\nKO_WINS: -1\nROUNDS_BOXED: -1\nWIN_STREAK: -1\nWIN_RATE_PCT: -1\n"
+        "SUMMARY: one short sentence"
     )
     image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
-    parsed = {"matched": "UNKNOWN", "wins": None, "losses": None, "draws": None, "kos": None, "landed": None, "thrown": None, "summary": "All-time stats screenshot reviewed."}
+    parsed = {
+        "gamertag": "", "matched": "UNKNOWN",
+        "total_fights": None, "wins": None, "losses": None, "draws": None,
+        "kos": None, "rounds_boxed": None, "win_streak": None, "win_rate": None,
+        "summary": "All-time record baseline scanned (CompuBox punch stats accumulate from post-fight scorecards)."
+    }
     async with ai_lock:
         now = asyncio.get_event_loop().time()
         elapsed = now - last_ai_call_time
@@ -2010,18 +2105,24 @@ async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str,
                 last_ai_call_time = asyncio.get_event_loop().time()
                 if resp and resp.text:
                     txt = resp.text.strip()
+                    g_m = re.search(r"GAMERTAG:\s*([^\n]+)", txt, re.IGNORECASE)
+                    if g_m: parsed["gamertag"] = g_m.group(1).strip()
                     m_tag = re.search(r"MATCHED_GAMERTAG:\s*(YES|NO|UNKNOWN)", txt, re.IGNORECASE)
-                    if m_tag:
-                        parsed["matched"] = m_tag.group(1).upper()
-                    for field_key, label in [("wins", "WINS"), ("losses", "LOSSES"), ("draws", "DRAWS"), ("kos", "KOS"), ("landed", "PUNCHES_LANDED"), ("thrown", "PUNCHES_THROWN")]:
+                    if m_tag: parsed["matched"] = m_tag.group(1).upper()
+                    for field_key, label in [
+                        ("total_fights", "TOTAL_FIGHTS"), ("wins", "WINS"), ("losses", "LOSSES"),
+                        ("draws", "DRAWS"), ("kos", "KO_WINS"), ("rounds_boxed", "ROUNDS_BOXED"),
+                        ("win_streak", "WIN_STREAK")
+                    ]:
                         fm = re.search(rf"{label}:\s*(-?\d+)", txt, re.IGNORECASE)
                         if fm:
                             val = int(fm.group(1))
-                            if val >= 0:
-                                parsed[field_key] = val
+                            if val >= 0: parsed[field_key] = val
+                    wr_m = re.search(r"WIN_RATE_PCT:\s*(-?\d+(?:\.\d+)?)", txt, re.IGNORECASE)
+                    if wr_m and float(wr_m.group(1)) >= 0:
+                        parsed["win_rate"] = f"{float(wr_m.group(1)):.1f}%"
                     sm = re.search(r"SUMMARY:\s*(.+)", txt, re.IGNORECASE)
-                    if sm:
-                        parsed["summary"] = sm.group(1).strip()
+                    if sm: parsed["summary"] = sm.group(1).strip()
                     return parsed
             except Exception as e:
                 last_ai_call_time = asyncio.get_event_loop().time()
@@ -2265,11 +2366,11 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
     tourney_summary = ""
 
     if final_outcome == "draw":
-        FIGHTER_RECORDS[uploader.id]["draws"] = FIGHTER_RECORDS[uploader.id].get("draws", 0) + 1
+        add_fight_delta_to_bucket(FIGHTER_RECORDS[uploader.id], "ranked", draw_d=1, cb_stats=w_stats)
         FIGHTER_RECORDS[uploader.id]["verified"] = True
         append_fight_log_entry(FIGHTER_RECORDS[uploader.id], "D", opponent_base, "DRAW")
         if opponent:
-            FIGHTER_RECORDS[opponent.id]["draws"] = FIGHTER_RECORDS[opponent.id].get("draws", 0) + 1
+            add_fight_delta_to_bucket(FIGHTER_RECORDS[opponent.id], "ranked", draw_d=1, cb_stats=l_stats)
             FIGHTER_RECORDS[opponent.id]["verified"] = True
             append_fight_log_entry(FIGHTER_RECORDS[opponent.id], "D", uploader_base, "DRAW")
         winner_member = None
@@ -2294,11 +2395,8 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
 
     if winner_member:
         w_rec = FIGHTER_RECORDS[winner_member.id]
-        w_rec["wins"] = w_rec.get("wins", 0) + 1
-        if is_ko:
-            w_rec["kos"] = w_rec.get("kos", 0) + 1
+        add_fight_delta_to_bucket(w_rec, "ranked", win_d=1, ko_d=(1 if is_ko else 0), cb_stats=w_stats)
         w_rec["verified"] = True
-        apply_compubox(w_rec, w_stats)
         w_punch_str = f"{w_stats['landed']}/{w_stats['thrown']}" if w_stats.get("thrown", 0) > 0 else ""
         append_fight_log_entry(
             w_rec,
@@ -2310,9 +2408,8 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
 
         if loser_member:
             l_rec = FIGHTER_RECORDS[loser_member.id]
-            l_rec["losses"] = l_rec.get("losses", 0) + 1
+            add_fight_delta_to_bucket(l_rec, "ranked", loss_d=1, cb_stats=l_stats)
             l_rec["verified"] = True
-            apply_compubox(l_rec, l_stats)
             l_punch_str = f"{l_stats['landed']}/{l_stats['thrown']}" if l_stats.get("thrown", 0) > 0 else ""
             append_fight_log_entry(
                 l_rec,
@@ -4211,12 +4308,32 @@ async def rank_cmd(ctx, member: discord.Member = None):
     )
     await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
 
-@bot.command(name="verifyalltime", aliases=["alltimeverify", "verifycareer", "badgealltime"])
-async def verifyalltime_cmd(ctx, member: discord.Member = None, wins: int = None, losses: int = None, draws: int = None, kos: int = None):
+
+
+def build_verified_shoutout(member: discord.Member, rec: dict, is_first_verify: bool) -> str:
+    rk = rec.get("ranked", {})
+    tag = rec.get("undisputed_gamertag")
+    gt_line = f" (`{tag}`)" if tag else ""
+    tier = get_rank_badge(rec)
+    record_str = f"[{rk.get('wins', 0)}W-{rk.get('losses', 0)}L-{rk.get('draws', 0)}D-{rk.get('kos', 0)}K]"
+    opener = (
+        f"🚨 **NEW VERIFIED CONTENDER IN THE BUILDING!** Welcome to the official ledger, {member.mention}{gt_line}!"
+        if is_first_verify else
+        f"📣 **BASELINE UPDATED ON THE WIRE!** {member.mention}{gt_line} just refreshed their all-time proof!"
+    )
+    return (
+        f"{opener}\n"
+        f"🎙️ **Coach Steward:** Stamp is official—**{rec.get('verified_badge', '🏅 Undisputed Verified')}** • **{tier}** • **`{record_str}`**. "
+        f"Drop your next scorecard with `@opponent` in `#scorecard-submissions` and keep stacking."
+    )
+
+@bot.command(name="alltimerank", aliases=["verifyalltime", "rankalltime", "alltimeverify"])
+async def alltimerank_cmd(ctx, member: discord.Member = None, wins: int = None, losses: int = None, draws: int = None, kos: int = None):
+    """Simple RANKED all-time screenshot verifier -> updates rec["ranked"], rank tier, and Undisputed Verified badge."""
     target = member or ctx.author
     is_admin = (ctx.author.id == CREATOR_ID) or ctx.author.guild_permissions.administrator
     if target.id != ctx.author.id and not is_admin:
-        return await ctx.send("❌ Only **Commissioner Clone Geek** or an Admin can verify another fighter's all-time stats.")
+        return await ctx.send("❌ Only **Commissioner Clone Geek** or an Admin can verify another fighter's ranked all-time stats.")
     attachments = [
         att for att in ctx.message.attachments
         if (att.content_type and "image" in att.content_type)
@@ -4230,75 +4347,192 @@ async def verifyalltime_cmd(ctx, member: discord.Member = None, wins: int = None
             or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
         ]
     if not attachments and not is_admin:
-        return await ctx.send("❌ Attach a screenshot of your **Undisputed All-Time Stats** page when running `!verifyalltime`!")
+        return await ctx.send("❌ Attach your **RANKED** all-time stats screenshot: `!alltimerank`")
     base_name = clean_base_name(target.display_name)
     if target.id not in FIGHTER_RECORDS:
-        FIGHTER_RECORDS[target.id] = {
-            "name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0,
-            "golden_tickets": 0, "verified": True
-        }
-    rec = FIGHTER_RECORDS[target.id]
+        FIGHTER_RECORDS[target.id] = {"name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0, "golden_tickets": 0, "verified": True}
+    rec = ensure_record_buckets(FIGHTER_RECORDS[target.id])
+    rk = rec["ranked"]
     rec["name"] = base_name
-    vision_summary = "Commissioner all-time verification applied."
+    vision_summary = "Ranked all-time stats verified."
     if attachments:
-        status_msg = await ctx.send(f"🎙️ **Coach Steward:** 🔍 Scanning {target.mention}'s all-time stats screenshot...")
+        status_msg = await ctx.send(f"🎙️ **Coach Steward:** 🔍 Scanning {target.mention}'s **RANKED** all-time stats screenshot...")
         img_bytes = await attachments[0].read()
-        scan = await analyze_all_time_stats_with_vision(
-            img_bytes, attachments[0].content_type or "image/jpeg", base_name, ctx.message.content
-        )
+        scan = await analyze_all_time_stats_with_vision(img_bytes, attachments[0].content_type or "image/jpeg", base_name, ctx.message.content)
         vision_summary = scan.get("summary", vision_summary)
         if scan.get("matched") == "NO" and not is_admin:
             try:
-                await status_msg.edit(content=f"⚠️ **Hold up {ctx.author.mention}:** Screenshot gamertag didn't clearly match `{base_name}`. Tag **Commissioner Clone Geek** for manual review.")
+                await status_msg.edit(content=f"⚠️ Gamertag didn't clearly match `{base_name}`. Tag **Commissioner Clone Geek**.")
             except Exception:
                 pass
             return
-        if is_admin:
-            if scan.get("wins") is not None and wins is None: rec["wins"] = scan["wins"]
-            if scan.get("losses") is not None and losses is None: rec["losses"] = scan["losses"]
-            if scan.get("draws") is not None and draws is None: rec["draws"] = scan["draws"]
-            if scan.get("kos") is not None and kos is None: rec["kos"] = scan["kos"]
-        if scan.get("landed") is not None:
-            rec["punches_landed"] = max(int(rec.get("punches_landed", 0)), int(scan["landed"]))
-        if scan.get("thrown") is not None:
-            rec["punches_thrown"] = max(int(rec.get("punches_thrown", 0)), int(scan["thrown"]))
-        if int(rec.get("punches_thrown", 0)) > 0:
-            rec["accuracy"] = f"{round((int(rec.get('punches_landed', 0)) / int(rec['punches_thrown'])) * 100, 1)}%"
+        apply_alltime_scan_to_bucket(rec, "ranked", scan, {"wins": wins, "losses": losses, "draws": draws, "kos": kos})
+        rk = rec["ranked"]
         try:
             await status_msg.delete()
         except Exception:
             pass
-    if is_admin:
-        if wins is not None: rec["wins"] = wins
-        if losses is not None: rec["losses"] = losses
-        if draws is not None: rec["draws"] = draws
-        if kos is not None: rec["kos"] = kos
-    apply_all_time_verification(rec, "all_time_stats_screenshot")
+    if wins is not None: rk["wins"] = int(wins)
+    if losses is not None: rk["losses"] = int(losses)
+    if draws is not None: rk["draws"] = int(draws)
+    if kos is not None: rk["kos"] = int(kos)
+    rec["wins"], rec["losses"], rec["draws"], rec["kos"] = rk["wins"], rk["losses"], rk["draws"], rk["kos"]
+    rec["punches_landed"], rec["punches_thrown"], rec["accuracy"] = rk["punches_landed"], rk["punches_thrown"], rk["accuracy"]
+    was_verified = bool(rec.get("undisputed_verified"))
+    apply_all_time_verification(rec, "ranked_all_time_screenshot")
     deduplicate_fighter_records(target.id, base_name)
     synced_ok = await save_and_sync_records()
     try:
-        new_nick = format_record_nick(base_name, rec.get("wins", 0), rec.get("losses", 0), rec.get("draws", 0), rec.get("kos", 0))
+        new_nick = format_record_nick(base_name, rk["wins"], rk["losses"], rk["draws"], rk["kos"])
         if target.display_name != new_nick:
             await target.edit(nick=new_nick)
     except Exception:
         pass
-    badge = get_rank_badge(rec)
     embed = discord.Embed(
-        title=f"{VERIFIED_BADGE_EMOJI} UNDISPUTED VERIFIED // {base_name.upper()}",
+        title=f"{VERIFIED_BADGE_EMOJI} RANKED ALL-TIME VERIFIED // {base_name.upper()}",
         description=(
-            f"🎙️ **Coach Steward:** All-time stats locked in for {target.mention}!\n\n"
+            f"**Fighter:** {target.mention}\n"
+            f"**Bucket:** 🏅 **RANKED** (Spar untouched)\n"
             f"**Badge:** **{rec['verified_badge']}**\n"
-            f"**Rank Tier:** **{badge}**\n"
-            f"**Record:** **`[{rec.get('wins',0)}W-{rec.get('losses',0)}L-{rec.get('draws',0)}D-{rec.get('kos',0)}K]`**\n"
+            f"**Rank Tier:** **{get_rank_badge(rec)}**\n"
+            f"**Ranked Baseline:** **`[{rk['wins']}W-{rk['losses']}L-{rk['draws']}D-{rk['kos']}K]`**\n"
+            f"**CGP-Tracked CompuBox (Since Joining):** `{rk.get('punches_landed',0)}/{rk.get('punches_thrown',0)}` (`{rk.get('accuracy','0%')}`) • Body `{rk.get('body_landed',0)}` | Power `{rk.get('power_landed',0)}` | KDs `{rk.get('knockdowns',0)}` | Counters `{rk.get('counters',0)}`\n"
             f"**Notes:** {vision_summary}\n"
-            f"**Website Sync:** {'`LIVE ON MAINFRAME HUB`' if synced_ok else '`SAVED LOCALLY`'}"
+            f"**Sync:** {'`LIVE`' if synced_ok else '`LOCAL`'}"
         ),
         color=discord.Color.gold(),
         url=MAINFRAME_HUB_URL
     )
     if attachments:
         embed.set_image(url=attachments[0].url)
+    shoutout_text = build_verified_shoutout(target, rec, not was_verified)
+    await ctx.send(content=shoutout_text, embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+    if not was_verified and ctx.guild:
+        corner_ch = get_coaches_corner_channel(ctx.guild)
+        if corner_ch and corner_ch.id != ctx.channel.id:
+            try:
+                await corner_ch.send(content=shoutout_text, embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+            except Exception as e:
+                print(f"[CORNER SHOUTOUT ERROR]: {e}")
+
+@bot.command(name="sparalltime", aliases=["alltimeunrank", "unrankedalltime", "verifysparalltime"])
+async def sparalltime_cmd(ctx, member: discord.Member = None, wins: int = None, losses: int = None, draws: int = None, kos: int = None):
+    """Simple UNRANKED/SPAR all-time screenshot verifier -> updates rec["spar"] only (Ranked untouched)."""
+    target = member or ctx.author
+    is_admin = (ctx.author.id == CREATOR_ID) or ctx.author.guild_permissions.administrator
+    if target.id != ctx.author.id and not is_admin:
+        return await ctx.send("❌ Only **Commissioner Clone Geek** or an Admin can verify another fighter's spar all-time stats.")
+    attachments = [
+        att for att in ctx.message.attachments
+        if (att.content_type and "image" in att.content_type)
+        or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    ]
+    if not attachments and ctx.message.reference and ctx.message.reference.resolved:
+        ref = ctx.message.reference.resolved
+        attachments = [
+            att for att in ref.attachments
+            if (att.content_type and "image" in att.content_type)
+            or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+        ]
+    if not attachments and not is_admin:
+        return await ctx.send("❌ Attach your **UNRANKED / SPAR** all-time stats screenshot: `!sparalltime`")
+    base_name = clean_base_name(target.display_name)
+    if target.id not in FIGHTER_RECORDS:
+        FIGHTER_RECORDS[target.id] = {"name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0, "golden_tickets": 0, "verified": True}
+    rec = ensure_record_buckets(FIGHTER_RECORDS[target.id])
+    sp = rec["spar"]
+    rec["name"] = base_name
+    vision_summary = "Unranked / Spar all-time stats logged."
+    if attachments:
+        status_msg = await ctx.send(f"🎙️ **Coach Steward:** 🔍 Scanning {target.mention}'s **UNRANKED / SPAR** all-time stats screenshot...")
+        img_bytes = await attachments[0].read()
+        scan = await analyze_all_time_stats_with_vision(img_bytes, attachments[0].content_type or "image/jpeg", base_name, ctx.message.content)
+        vision_summary = scan.get("summary", vision_summary)
+        if scan.get("matched") == "NO" and not is_admin:
+            try:
+                await status_msg.edit(content=f"⚠️ Gamertag didn't clearly match `{base_name}`. Tag **Commissioner Clone Geek**.")
+            except Exception:
+                pass
+            return
+        apply_alltime_scan_to_bucket(rec, "spar", scan, {"wins": wins, "losses": losses, "draws": draws, "kos": kos})
+        sp = rec["spar"]
+        try:
+            await status_msg.delete()
+        except Exception:
+            pass
+    if wins is not None: sp["wins"] = int(wins)
+    if losses is not None: sp["losses"] = int(losses)
+    if draws is not None: sp["draws"] = int(draws)
+    if kos is not None: sp["kos"] = int(kos)
+    sp["verified_at"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+    deduplicate_fighter_records(target.id, base_name)
+    synced_ok = await save_and_sync_records()
+    rk = rec["ranked"]
+    embed = discord.Embed(
+        title=f"🟢 SPAR ALL-TIME LOGGED // {base_name.upper()}",
+        description=(
+            f"**Fighter:** {target.mention}\n"
+            f"**Bucket:** 🟢 **UNRANKED / SPAR** (Ranked untouched)\n"
+            f"**Spar Baseline:** **`[{sp['wins']}W-{sp['losses']}L-{sp['draws']}D-{sp['kos']}K]`**\n"
+            f"**CGP-Tracked Spar CompuBox (Since Joining):** `{sp.get('punches_landed',0)}/{sp.get('punches_thrown',0)}` (`{sp.get('accuracy','0%')}`)\n"
+            f"**Ranked Record (Unchanged):** **`[{rk['wins']}W-{rk['losses']}L-{rk['draws']}D-{rk['kos']}K]`**\n"
+            f"**Notes:** {vision_summary}\n"
+            f"**Sync:** {'`LIVE`' if synced_ok else '`LOCAL`'}"
+        ),
+        color=discord.Color.green(),
+        url=MAINFRAME_HUB_URL
+    )
+    if attachments:
+        embed.set_image(url=attachments[0].url)
     await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+
+@bot.command(name="sparrecord", aliases=["unrankedrecord", "sparstats"])
+async def sparrecord_cmd(ctx, member: discord.Member = None):
+    target = member or ctx.author
+    rec = FIGHTER_RECORDS.get(target.id)
+    if not rec:
+        return await ctx.send(f"❌ No record found for {target.display_name}.")
+    ensure_record_buckets(rec)
+    sp = rec["spar"]
+    rk = rec["ranked"]
+    embed = discord.Embed(
+        title=f"🥊 DUAL RECORD // {clean_base_name(target.display_name).upper()}",
+        description=(
+            f"**🏅 Ranked Record ({get_rank_badge(rec)}):** **`[{rk['wins']}W-{rk['losses']}L-{rk['draws']}D-{rk['kos']}K]`**\n"
+            f"┗ CompuBox: `{rk.get('punches_landed',0)}/{rk.get('punches_thrown',0)}` (`{rk.get('accuracy','0%')}`)\n\n"
+            f"**🟢 Unranked / Spar Record:** **`[{sp['wins']}W-{sp['losses']}L-{sp['draws']}D-{sp['kos']}K]`**\n"
+            f"┗ CompuBox: `{sp.get('punches_landed',0)}/{sp.get('punches_thrown',0)}` (`{sp.get('accuracy','0%')}`)"
+        ),
+        color=discord.Color.blue(),
+        url=MAINFRAME_HUB_URL
+    )
+    await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+
+@bot.command(name="logspar", aliases=["sparwin", "unrankedwin"])
+async def logspar_cmd(ctx, member: discord.Member = None, outcome: str = "win", is_ko: str = ""):
+    target = member or ctx.author
+    base_name = clean_base_name(target.display_name)
+    if target.id not in FIGHTER_RECORDS:
+        FIGHTER_RECORDS[target.id] = {"name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0, "golden_tickets": 0, "verified": True}
+    rec = ensure_record_buckets(FIGHTER_RECORDS[target.id])
+    sp = rec["spar"]
+    out = outcome.lower().strip()
+    if out in ("l", "loss", "lost"):
+        sp["losses"] = int(sp.get("losses", 0)) + 1
+        res_lbl = "SPAR LOSS"
+    elif out in ("d", "draw", "tie"):
+        sp["draws"] = int(sp.get("draws", 0)) + 1
+        res_lbl = "SPAR DRAW"
+    else:
+        sp["wins"] = int(sp.get("wins", 0)) + 1
+        if is_ko.lower() in ("ko", "tko", "yes"):
+            sp["kos"] = int(sp.get("kos", 0)) + 1
+        res_lbl = "SPAR WIN"
+    synced_ok = await save_and_sync_records()
+    await ctx.send(
+        f"🟢 **{res_lbl} LOGGED (UNRANKED):** {target.mention} Spar Record is now **`[{sp['wins']}W-{sp['losses']}L-{sp['draws']}D-{sp['kos']}K]`** "
+        f"(Ranked untouched!). Sync: {'`LIVE`' if synced_ok else '`LOCAL`'}"
+    )
 
 @bot.command(aliases=["stats", "recordbook"])
 async def mystats(ctx, member: discord.Member = None):
@@ -4619,12 +4853,9 @@ async def mywin_cmd(ctx, *, details: str = ""):
 
     rec = FIGHTER_RECORDS[uid]
     rec["name"] = base_name
-    rec["wins"] = rec.get("wins", 0) + 1
-    if is_ko:
-        rec["kos"] = rec.get("kos", 0) + 1
     rec["verified"] = True
-
-    stats_added = apply_solo_compubox_to_record(rec, scanned_stats)
+    stats_added = (scanned_stats.get("thrown", 0) > 0 or scanned_stats.get("landed", 0) > 0)
+    add_fight_delta_to_bucket(rec, "ranked", win_d=1, ko_d=(1 if is_ko else 0), cb_stats=scanned_stats)
     win_p_str = f"{scanned_stats['landed']}/{scanned_stats['thrown']}" if scanned_stats.get("thrown", 0) > 0 else ""
     append_fight_log_entry(rec, "W", opponent_name, "KO" if is_ko else "DEC", win_p_str)
     deduplicate_fighter_records(uid, base_name)
@@ -4691,10 +4922,9 @@ async def myloss_cmd(ctx, *, opponent_name: str = "Online Challenger"):
 
     rec = FIGHTER_RECORDS[uid]
     rec["name"] = base_name
-    rec["losses"] = rec.get("losses", 0) + 1
     rec["verified"] = True
-
-    stats_added = apply_solo_compubox_to_record(rec, scanned_stats)
+    stats_added = (scanned_stats.get("thrown", 0) > 0 or scanned_stats.get("landed", 0) > 0)
+    add_fight_delta_to_bucket(rec, "ranked", loss_d=1, cb_stats=scanned_stats)
     loss_p_str = f"{scanned_stats['landed']}/{scanned_stats['thrown']}" if scanned_stats.get("thrown", 0) > 0 else ""
     append_fight_log_entry(rec, "L", opponent_name, "DEC", loss_p_str)
     deduplicate_fighter_records(uid, base_name)
