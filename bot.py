@@ -1637,6 +1637,50 @@ fallback_model = genai.GenerativeModel(
     system_instruction=SYSTEM_PROMPT
 )
 
+def _discover_vision_models():
+    discovered = []
+    preferred = [
+        "gemini-2.5-flash",
+        "gemini-2.5-flash-lite",
+        "gemini-flash-latest",
+        "gemini-flash-lite-latest",
+        "gemini-2.0-flash",
+    ]
+    try:
+        for m in genai.list_models():
+            methods = getattr(m, "supported_generation_methods", []) or []
+            if "generateContent" in methods:
+                name = getattr(m, "name", "")
+                short = name.replace("models/", "")
+                if "flash" in short or "pro" in short or "gemini" in short:
+                    if short not in discovered:
+                        discovered.append(short)
+    except Exception as e:
+        print(f"[MODEL DISCOVERY NOTICE]: {e}")
+
+    ordered = []
+    for p in preferred:
+        if not discovered or p in discovered:
+            ordered.append(p)
+    for d in discovered:
+        if d not in ordered:
+            ordered.append(d)
+    return ordered[:6]
+
+def _extract_json_object(text: str) -> dict:
+    if not text:
+        return {}
+    cleaned = re.sub(r"```(?:json)?", "", text, flags=re.IGNORECASE).replace("```", "").strip()
+    match = re.search(r"\{[\s\S]*\}", cleaned)
+    if not match:
+        return {}
+    try:
+        import json as _json
+        data = _json.loads(match.group(0))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
 ai_lock = asyncio.Lock()
 last_ai_call_time = 0.0
 
@@ -2079,75 +2123,120 @@ def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_s
 async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "") -> dict:
     global last_ai_call_time
     prompt = (
-        f"You are reading an Undisputed boxing game ALL-TIME RECORD / PROFILE screenshot for Discord user '{uploader_name}'. "
+        f"You are Coach Steward's automatic vision scanner for Discord fighter '{uploader_name}'. "
         f"Caption: '{caption}'.\n"
-        "Look closely at the entire screenshot (including banners, cards, division/rank badges like GOLD 3, gamertags, and any numbers).\n"
-        "Extract every visible integer (use -1 if not visible):\n"
-        "GAMERTAG: UNKNOWN\n"
-        "MATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
-        "TOTAL_FIGHTS: -1\n"
-        "WINS: -1\n"
-        "LOSSES: -1\n"
-        "DRAWS: -1\n"
-        "KO_WINS: -1\n"
-        "ROUNDS_BOXED: -1\n"
-        "WIN_STREAK: -1\n"
-        "WIN_RATE_PCT: -1\n"
-        "SUMMARY: one short sentence"
+        "Examine this Undisputed boxing screenshot (full screen, lobby tile, profile, or scorecard) and extract the fighter's record.\n"
+        "Look for Wins, Losses, Draws, KOs/KO Wins, Gamertag, and Rank/Division (like GOLD 3, SILVER 2, UNDISPUTED).\n"
+        "Return ONLY a single valid JSON object (no markdown fences, no extra prose):\n"
+        '{"gamertag": "", "game_rank_tier": "", "matched_gamertag": "UNKNOWN", '
+        '"total_fights": null, "wins": null, "losses": null, "draws": null, "kos": null, '
+        '"rounds_boxed": null, "win_streak": null, "win_rate": null, '
+        '"vision_status": "FAILED", "summary": "short reason"}'
     )
+
     image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
     parsed = {
-        "gamertag": "", "matched": "UNKNOWN",
-        "total_fights": None, "wins": None, "losses": None, "draws": None,
-        "kos": None, "rounds_boxed": None, "win_streak": None, "win_rate": None,
-        "summary": "All-time record baseline scanned (no W/L/D/K numbers visible on this screen)."
+        "gamertag": "",
+        "game_rank_tier": "",
+        "matched": "UNKNOWN",
+        "total_fights": None,
+        "wins": None,
+        "losses": None,
+        "draws": None,
+        "kos": None,
+        "rounds_boxed": None,
+        "win_streak": None,
+        "win_rate": None,
+        "vision_status": "FAILED",
+        "summary": "Could not read record numbers from the screenshot automatically."
     }
+
+    def _to_int_or_none(val):
+        if val is None or isinstance(val, bool):
+            return None
+        if isinstance(val, (int, float)):
+            iv = int(val)
+            return iv if iv >= 0 else None
+        s = str(val).strip()
+        m = re.search(r"-?\d+", s)
+        if not m:
+            return None
+        iv = int(m.group(0))
+        return iv if iv >= 0 else None
+
     async with ai_lock:
         now = asyncio.get_event_loop().time()
         elapsed = now - last_ai_call_time
         if elapsed < 2.2:
             await asyncio.sleep(2.2 - elapsed)
-        for model in (
-            genai.GenerativeModel(model_name="gemini-2.5-flash", generation_config={"temperature": 0.1, "max_output_tokens": 2048}),
-            genai.GenerativeModel(model_name="gemini-2.5-flash-lite", generation_config={"temperature": 0.1, "max_output_tokens": 2048}),
-            vision_scanner_model,
-            vision_fallback_model,
-            primary_model,
-        ):
+
+        model_names = await asyncio.to_thread(_discover_vision_models)
+        errors = []
+
+        for m_name in model_names:
             try:
+                model = genai.GenerativeModel(
+                    model_name=m_name,
+                    generation_config={"temperature": 0.0, "max_output_tokens": 1024}
+                )
                 resp = await model.generate_content_async([prompt, image_part])
                 last_ai_call_time = asyncio.get_event_loop().time()
-                if resp and resp.text:
-                    txt = resp.text.strip()
-                    print(f"[ALL-TIME VISION RAW]: {txt[:320]}")
-                    g_m = re.search(r"GAMERTAG:\s*([^\n]+)", txt, re.IGNORECASE)
-                    if g_m:
-                        gt_val = g_m.group(1).strip().strip("*`")
-                        if gt_val.upper() != "UNKNOWN":
-                            parsed["gamertag"] = gt_val
-                    m_tag = re.search(r"MATCHED_GAMERTAG:\s*(YES|NO|UNKNOWN)", txt, re.IGNORECASE)
-                    if m_tag:
-                        parsed["matched"] = m_tag.group(1).upper()
-                    for field_key, label in [
-                        ("total_fights", "TOTAL_FIGHTS"), ("wins", "WINS"), ("losses", "LOSSES"),
-                        ("draws", "DRAWS"), ("kos", "KO_WINS"), ("rounds_boxed", "ROUNDS_BOXED"),
-                        ("win_streak", "WIN_STREAK")
+                raw = (getattr(resp, "text", "") or "").strip()
+                if not raw:
+                    continue
+                print(f"[ALL-TIME AUTO-VISION {m_name}]: {raw[:300]}")
+
+                data = _extract_json_object(raw)
+                if data:
+                    gt = str(data.get("gamertag") or "").strip()
+                    if gt and gt.upper() != "UNKNOWN":
+                        parsed["gamertag"] = gt
+                    tier = str(data.get("game_rank_tier") or data.get("rank_tier") or "").strip()
+                    if tier and tier.upper() != "UNKNOWN":
+                        parsed["game_rank_tier"] = tier.upper()
+                    matched = str(data.get("matched_gamertag") or data.get("matched") or "UNKNOWN").strip().upper()
+                    if matched in ("YES", "NO", "UNKNOWN"):
+                        parsed["matched"] = matched
+                    for k in ("total_fights", "wins", "losses", "draws", "kos", "rounds_boxed", "win_streak"):
+                        iv = _to_int_or_none(data.get(k))
+                        if iv is not None:
+                            parsed[k] = iv
+                    if data.get("win_rate"):
+                        parsed["win_rate"] = str(data.get("win_rate")).strip()
+                    if data.get("summary"):
+                        parsed["summary"] = str(data.get("summary")).strip()
+                else:
+                    gt_m = re.search(r"(?:gamertag|gamer\s*tag)\s*[:=]\s*([^\n,]+)", raw, re.IGNORECASE)
+                    if gt_m and gt_m.group(1).strip().upper() != "UNKNOWN":
+                        parsed["gamertag"] = gt_m.group(1).strip().strip("*`")
+                    tier_m = re.search(r"\b(BRONZE|SILVER|GOLD|UNDISPUTED)(?:\s*[1-5])?\b", raw, re.IGNORECASE)
+                    if tier_m:
+                        parsed["game_rank_tier"] = tier_m.group(0).strip().upper()
+                    for k, pat in [
+                        ("wins", r"\bwins?\s*[:=]?\s*(\d+)"),
+                        ("losses", r"\bloss(?:es)?\s*[:=]?\s*(\d+)"),
+                        ("draws", r"\bdraws?\s*[:=]?\s*(\d+)"),
+                        ("kos", r"\b(?:ko_wins|kos?)\s*[:=]?\s*(\d+)"),
                     ]:
-                        fm = re.search(rf"{label}\s*[:=]?\s*\**(-?\d+)\**", txt, re.IGNORECASE)
-                        if fm:
-                            val = int(fm.group(1))
-                            if val >= 0:
-                                parsed[field_key] = val
-                    wr_m = re.search(r"WIN_RATE_PCT\s*[:=]?\s*\**(-?\d+(?:\.\d+)?)\**", txt, re.IGNORECASE)
-                    if wr_m and float(wr_m.group(1)) >= 0:
-                        parsed["win_rate"] = f"{float(wr_m.group(1)):.1f}%"
-                    sm = re.search(r"SUMMARY:\s*(.+)", txt, re.IGNORECASE)
-                    if sm:
-                        parsed["summary"] = sm.group(1).strip()
+                        m = re.search(pat, raw, re.IGNORECASE)
+                        if m:
+                            parsed[k] = int(m.group(1))
+                    parsed["summary"] = raw.splitlines()[0][:180]
+
+                has_record = any(parsed.get(k) is not None for k in ("wins", "losses", "draws", "kos"))
+                if has_record:
+                    parsed["vision_status"] = "OK"
                     return parsed
+                if parsed.get("game_rank_tier") or parsed.get("gamertag"):
+                    parsed["vision_status"] = "PARTIAL"
             except Exception as e:
                 last_ai_call_time = asyncio.get_event_loop().time()
-                print(f"[ALL-TIME VISION ERROR]: {e}")
+                err_s = f"{m_name}: {str(e)[:120]}"
+                errors.append(err_s)
+                print(f"[ALL-TIME AUTO-VISION ERR]: {err_s}")
+
+        if parsed["vision_status"] == "FAILED" and errors:
+            parsed["summary"] = f"Auto-scan failed ({errors[-1]}). Check GEMINI_API_KEY / model access."
     return parsed
 # ================= AI VISION SCORECARD & AUTOMATIC RECORD + BRACKET UPDATER =================
 vision_scanner_model = genai.GenerativeModel(
