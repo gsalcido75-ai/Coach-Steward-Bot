@@ -3745,11 +3745,11 @@
     },
     "1279476207603290197": {
         "name": "Clone_Geek",
-        "wins": 0,
-        "losses": 0,
-        "kos": 0,
+        "wins": 121,
+        "losses": 107,
+        "kos": 47,
         "verified": true,
-        "draws": 0,
+        "draws": 6,
         "golden_tickets": 0,
         "punches_landed": 0,
         "punches_thrown": 0,
@@ -3758,14 +3758,14 @@
         "knockdowns": 0,
         "counters": 0,
         "accuracy": "0%",
-        "rank": "Bronze",
+        "rank": "Gold",
         "undisputed_verified": true,
         "verified_badge": "\ud83c\udfc5 Undisputed Verified",
         "ranked": {
-            "wins": 0,
-            "losses": 0,
-            "draws": 0,
-            "kos": 0,
+            "wins": 121,
+            "losses": 107,
+            "draws": 6,
+            "kos": 47,
             "punches_landed": 0,
             "punches_thrown": 0,
             "body_landed": 0,
@@ -3775,8 +3775,9 @@
             "accuracy": "0%",
             "alltime_baseline": {
                 "source": "undisputed_alltime_screenshot",
-                "updated_at": "2026-12-30 10:39 AM CST",
-                "total_fights": 234
+                "updated_at": "2026-12-30 10:45 AM CST",
+                "total_fights": 234,
+                "win_rate": "51.71"
             }
         },
         "spar": {
@@ -3795,7 +3796,7 @@
         },
         "compubox_scope": "cgp_tracked_since_joining",
         "verified_source": "ranked_all_time_screenshot",
-        "verified_at": "2026-12-30 10:40 AM CST",
+        "verified_at": "2026-12-30 10:45 AM CST",
         "undisputed_gamertag": "Clone_Geek"
     },
     "1438237941628538971": {
@@ -5199,9 +5200,9 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-30 10:40:53 AM CST"
+        "updated_at": "2026-12-30 10:45:53 AM CST"
     },
-    "_last_synced": "2026-12-30T10:40:53.223820-06:00",
+    "_last_synced": "2026-12-30T10:45:53.506371-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
