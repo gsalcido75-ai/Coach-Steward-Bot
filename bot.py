@@ -1098,7 +1098,11 @@ async def push_stats_to_github() -> bool:
 def write_records_to_disk():
     sync_tournament_names()
     file_path = STATS_FILE_PATH
-    export_payload = {str(k): v for k, v in FIGHTER_RECORDS.items()}
+    export_payload = {}
+    for k, v in FIGHTER_RECORDS.items():
+        entry = dict(v)
+        entry["rank"] = get_cgp_rank(entry)
+        export_payload[str(k)] = entry
     export_payload["_tournament"] = ACTIVE_TOURNAMENT
     export_payload["_last_synced"] = datetime.datetime.now(CENTRAL_TZ).isoformat()
     
@@ -1944,6 +1948,85 @@ async def execute_roster_sync_and_announce(guild: discord.Guild, origin_channel:
         embed=embed,
         view=PromoButtons(DEFAULT_SOUNDCLOUD_URL)
     )
+
+
+# ================= CGP RANK TIERS & UNDISPUTED VERIFIED ENGINE =================
+VERIFIED_BADGE_EMOJI = "🏅"
+
+RANK_TIERS = {
+    "Bronze": {"emoji": "🥉", "min_wins": 0},
+    "Silver": {"emoji": "🥈", "min_wins": 5},
+    "Gold": {"emoji": "🥇", "min_wins": 10},
+    "Undisputed": {"emoji": "👑", "min_wins": 15}
+}
+
+def get_cgp_rank(rec: dict) -> str:
+    wins = int(rec.get("wins", 0))
+    losses = int(rec.get("losses", 0))
+    draws = int(rec.get("draws", 0))
+    total = wins + losses + draws
+    win_pct = (wins / total) if total > 0 else 0.0
+    if wins >= 15 and win_pct >= 0.70:
+        return "Undisputed"
+    if wins >= 10:
+        return "Gold"
+    if wins >= 5 and (losses == 0 or win_pct >= 0.50):
+        return "Silver"
+    return "Bronze"
+
+def get_rank_badge(rec: dict) -> str:
+    rank = get_cgp_rank(rec)
+    emoji = RANK_TIERS.get(rank, {}).get("emoji", "🥉")
+    return f"{emoji} {rank}"
+
+def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_screenshot") -> dict:
+    rec["verified"] = True
+    rec["undisputed_verified"] = True
+    rec["verified_badge"] = f"{VERIFIED_BADGE_EMOJI} Undisputed Verified"
+    rec["verified_source"] = source_label
+    rec["verified_at"] = datetime.datetime.now(CENTRAL_TZ).strftime("%Y-%m-%d %I:%M %p CST")
+    rec["rank"] = get_cgp_rank(rec)
+    return rec
+
+async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "") -> dict:
+    global last_ai_call_time
+    prompt = (
+        f"You are verifying an Undisputed boxing game all-time stats screenshot for Discord user '{uploader_name}'. "
+        f"Caption: '{caption}'.\n"
+        "Extract integers if clearly visible (use -1 if not visible):\n"
+        "MATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
+        "WINS: -1\nLOSSES: -1\nDRAWS: -1\nKOS: -1\nPUNCHES_LANDED: -1\nPUNCHES_THROWN: -1\nSUMMARY: one short sentence"
+    )
+    image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
+    parsed = {"matched": "UNKNOWN", "wins": None, "losses": None, "draws": None, "kos": None, "landed": None, "thrown": None, "summary": "All-time stats screenshot reviewed."}
+    async with ai_lock:
+        now = asyncio.get_event_loop().time()
+        elapsed = now - last_ai_call_time
+        if elapsed < 2.2:
+            await asyncio.sleep(2.2 - elapsed)
+        for model in (vision_scanner_model, vision_fallback_model, primary_model):
+            try:
+                resp = await model.generate_content_async([prompt, image_part])
+                last_ai_call_time = asyncio.get_event_loop().time()
+                if resp and resp.text:
+                    txt = resp.text.strip()
+                    m_tag = re.search(r"MATCHED_GAMERTAG:\s*(YES|NO|UNKNOWN)", txt, re.IGNORECASE)
+                    if m_tag:
+                        parsed["matched"] = m_tag.group(1).upper()
+                    for field_key, label in [("wins", "WINS"), ("losses", "LOSSES"), ("draws", "DRAWS"), ("kos", "KOS"), ("landed", "PUNCHES_LANDED"), ("thrown", "PUNCHES_THROWN")]:
+                        fm = re.search(rf"{label}:\s*(-?\d+)", txt, re.IGNORECASE)
+                        if fm:
+                            val = int(fm.group(1))
+                            if val >= 0:
+                                parsed[field_key] = val
+                    sm = re.search(r"SUMMARY:\s*(.+)", txt, re.IGNORECASE)
+                    if sm:
+                        parsed["summary"] = sm.group(1).strip()
+                    return parsed
+            except Exception as e:
+                last_ai_call_time = asyncio.get_event_loop().time()
+                print(f"[ALL-TIME VISION ERROR]: {e}")
+    return parsed
 
 # ================= AI VISION SCORECARD & AUTOMATIC RECORD + BRACKET UPDATER =================
 vision_scanner_model = genai.GenerativeModel(
@@ -4096,6 +4179,126 @@ def append_fight_log_entry(rec: dict, result_label: str, opponent_label: str, me
     logs.append(entry)
     if len(logs) > 8:
         del logs[:-8]
+
+
+@bot.command(name="rank", aliases=["tier", "myrank"])
+async def rank_cmd(ctx, member: discord.Member = None):
+    target = member or ctx.author
+    rec = FIGHTER_RECORDS.get(target.id)
+    if not rec:
+        return await ctx.send(f"❌ No record found for {target.display_name}. Upload a scorecard in `#scorecard-submissions` or run `!verifyalltime`.")
+    rank = get_cgp_rank(rec)
+    badge = get_rank_badge(rec)
+    verified_line = rec.get("verified_badge") or ("✅ Verified Mainframe File" if rec.get("verified") else "⏳ Unverified")
+    wins = int(rec.get("wins", 0))
+    next_msg = (
+        "👑 Max CGP tier reached!" if rank == "Undisputed" else
+        f"Need **{max(0, 15 - wins)}** more win(s) (with 70%+ win rate) for **Undisputed**" if rank == "Gold" else
+        f"Need **{max(0, 10 - wins)}** more win(s) for **Gold**" if rank == "Silver" else
+        f"Need **{max(0, 5 - wins)}** more win(s) for **Silver**"
+    )
+    embed = discord.Embed(
+        title=f"🏅 CGP RANK CARD // {clean_base_name(target.display_name).upper()}",
+        description=(
+            f"**Fighter:** {target.mention}\n"
+            f"**Rank Tier:** **{badge}**\n"
+            f"**Verification:** **{verified_line}**\n"
+            f"**Record:** **`[{wins}W-{rec.get('losses',0)}L-{rec.get('draws',0)}D-{rec.get('kos',0)}K]`**\n"
+            f"**Progress:** {next_msg}"
+        ),
+        color=discord.Color.gold(),
+        url=MAINFRAME_HUB_URL
+    )
+    await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+
+@bot.command(name="verifyalltime", aliases=["alltimeverify", "verifycareer", "badgealltime"])
+async def verifyalltime_cmd(ctx, member: discord.Member = None, wins: int = None, losses: int = None, draws: int = None, kos: int = None):
+    target = member or ctx.author
+    is_admin = (ctx.author.id == CREATOR_ID) or ctx.author.guild_permissions.administrator
+    if target.id != ctx.author.id and not is_admin:
+        return await ctx.send("❌ Only **Commissioner Clone Geek** or an Admin can verify another fighter's all-time stats.")
+    attachments = [
+        att for att in ctx.message.attachments
+        if (att.content_type and "image" in att.content_type)
+        or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    ]
+    if not attachments and ctx.message.reference and ctx.message.reference.resolved:
+        ref = ctx.message.reference.resolved
+        attachments = [
+            att for att in ref.attachments
+            if (att.content_type and "image" in att.content_type)
+            or att.filename.lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+        ]
+    if not attachments and not is_admin:
+        return await ctx.send("❌ Attach a screenshot of your **Undisputed All-Time Stats** page when running `!verifyalltime`!")
+    base_name = clean_base_name(target.display_name)
+    if target.id not in FIGHTER_RECORDS:
+        FIGHTER_RECORDS[target.id] = {
+            "name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0,
+            "golden_tickets": 0, "verified": True
+        }
+    rec = FIGHTER_RECORDS[target.id]
+    rec["name"] = base_name
+    vision_summary = "Commissioner all-time verification applied."
+    if attachments:
+        status_msg = await ctx.send(f"🎙️ **Coach Steward:** 🔍 Scanning {target.mention}'s all-time stats screenshot...")
+        img_bytes = await attachments[0].read()
+        scan = await analyze_all_time_stats_with_vision(
+            img_bytes, attachments[0].content_type or "image/jpeg", base_name, ctx.message.content
+        )
+        vision_summary = scan.get("summary", vision_summary)
+        if scan.get("matched") == "NO" and not is_admin:
+            try:
+                await status_msg.edit(content=f"⚠️ **Hold up {ctx.author.mention}:** Screenshot gamertag didn't clearly match `{base_name}`. Tag **Commissioner Clone Geek** for manual review.")
+            except Exception:
+                pass
+            return
+        if is_admin:
+            if scan.get("wins") is not None and wins is None: rec["wins"] = scan["wins"]
+            if scan.get("losses") is not None and losses is None: rec["losses"] = scan["losses"]
+            if scan.get("draws") is not None and draws is None: rec["draws"] = scan["draws"]
+            if scan.get("kos") is not None and kos is None: rec["kos"] = scan["kos"]
+        if scan.get("landed") is not None:
+            rec["punches_landed"] = max(int(rec.get("punches_landed", 0)), int(scan["landed"]))
+        if scan.get("thrown") is not None:
+            rec["punches_thrown"] = max(int(rec.get("punches_thrown", 0)), int(scan["thrown"]))
+        if int(rec.get("punches_thrown", 0)) > 0:
+            rec["accuracy"] = f"{round((int(rec.get('punches_landed', 0)) / int(rec['punches_thrown'])) * 100, 1)}%"
+        try:
+            await status_msg.delete()
+        except Exception:
+            pass
+    if is_admin:
+        if wins is not None: rec["wins"] = wins
+        if losses is not None: rec["losses"] = losses
+        if draws is not None: rec["draws"] = draws
+        if kos is not None: rec["kos"] = kos
+    apply_all_time_verification(rec, "all_time_stats_screenshot")
+    deduplicate_fighter_records(target.id, base_name)
+    synced_ok = await save_and_sync_records()
+    try:
+        new_nick = format_record_nick(base_name, rec.get("wins", 0), rec.get("losses", 0), rec.get("draws", 0), rec.get("kos", 0))
+        if target.display_name != new_nick:
+            await target.edit(nick=new_nick)
+    except Exception:
+        pass
+    badge = get_rank_badge(rec)
+    embed = discord.Embed(
+        title=f"{VERIFIED_BADGE_EMOJI} UNDISPUTED VERIFIED // {base_name.upper()}",
+        description=(
+            f"🎙️ **Coach Steward:** All-time stats locked in for {target.mention}!\n\n"
+            f"**Badge:** **{rec['verified_badge']}**\n"
+            f"**Rank Tier:** **{badge}**\n"
+            f"**Record:** **`[{rec.get('wins',0)}W-{rec.get('losses',0)}L-{rec.get('draws',0)}D-{rec.get('kos',0)}K]`**\n"
+            f"**Notes:** {vision_summary}\n"
+            f"**Website Sync:** {'`LIVE ON MAINFRAME HUB`' if synced_ok else '`SAVED LOCALLY`'}"
+        ),
+        color=discord.Color.gold(),
+        url=MAINFRAME_HUB_URL
+    )
+    if attachments:
+        embed.set_image(url=attachments[0].url)
+    await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
 
 @bot.command(aliases=["stats", "recordbook"])
 async def mystats(ctx, member: discord.Member = None):
