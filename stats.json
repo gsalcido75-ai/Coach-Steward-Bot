@@ -3775,7 +3775,7 @@
             "accuracy": "0%",
             "alltime_baseline": {
                 "source": "undisputed_alltime_screenshot",
-                "updated_at": "2026-12-30 10:17 AM CST"
+                "updated_at": "2026-12-30 10:26 AM CST"
             }
         },
         "spar": {
@@ -3794,7 +3794,7 @@
         },
         "compubox_scope": "cgp_tracked_since_joining",
         "verified_source": "ranked_all_time_screenshot",
-        "verified_at": "2026-12-30 10:17 AM CST"
+        "verified_at": "2026-12-30 10:26 AM CST"
     },
     "1438237941628538971": {
         "name": "jordan",
@@ -5197,9 +5197,9 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-30 10:17:05 AM CST"
+        "updated_at": "2026-12-30 10:26:43 AM CST"
     },
-    "_last_synced": "2026-12-30T10:17:05.318383-06:00",
+    "_last_synced": "2026-12-30T10:26:43.693521-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
