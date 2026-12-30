@@ -3745,11 +3745,11 @@
     },
     "1279476207603290197": {
         "name": "Clone_Geek",
-        "wins": 121,
-        "losses": 107,
-        "kos": 47,
+        "wins": 0,
+        "losses": 0,
+        "kos": 0,
         "verified": true,
-        "draws": 6,
+        "draws": 0,
         "golden_tickets": 0,
         "punches_landed": 0,
         "punches_thrown": 0,
@@ -3758,14 +3758,14 @@
         "knockdowns": 0,
         "counters": 0,
         "accuracy": "0%",
-        "rank": "Gold",
+        "rank": "Bronze",
         "undisputed_verified": true,
         "verified_badge": "\ud83c\udfc5 Undisputed Verified",
         "ranked": {
-            "wins": 121,
-            "losses": 107,
-            "draws": 6,
-            "kos": 47,
+            "wins": 0,
+            "losses": 0,
+            "draws": 0,
+            "kos": 0,
             "punches_landed": 0,
             "punches_thrown": 0,
             "body_landed": 0,
@@ -3794,7 +3794,7 @@
         },
         "compubox_scope": "cgp_tracked_since_joining",
         "verified_source": "ranked_all_time_screenshot",
-        "verified_at": "2026-12-30 12:28 AM CST"
+        "verified_at": "2026-12-30 09:55 AM CST"
     },
     "1438237941628538971": {
         "name": "jordan",
@@ -5197,9 +5197,9 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-30 12:28:28 AM CST"
+        "updated_at": "2026-12-30 09:55:13 AM CST"
     },
-    "_last_synced": "2026-12-30T00:28:28.275948-06:00",
+    "_last_synced": "2026-12-30T09:55:13.513198-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
