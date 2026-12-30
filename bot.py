@@ -603,6 +603,13 @@ async def send_store_inventory_embed(channel: discord.abc.Messageable, reply_to:
         await channel.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
 
 # ================= SMART FIGHT SLANG, TYPO & LOSS/WIN/KO PARSER =================
+def detect_scorecard_bucket(text: str) -> str:
+    """Detects whether a scorecard upload/command targets 'spar' (unranked) or 'ranked' (official record)."""
+    t = (text or "").lower()
+    if re.search(r"\b(unranked|un-ranked|spar|sparring|exhibition|friendly)\b", t):
+        return "spar"
+    return "ranked"
+
 def parse_fight_caption_intent(caption: str, uploader_id: int = None, opponent_id: int = None) -> dict:
     t = caption.lower().strip()
     t_no_mentions = re.sub(r'<@!?\d+>', ' ', t)
@@ -2407,7 +2414,7 @@ async def scan_all_scorecard_attachments(image_attachments: list, uploader_base:
 
     return best_report, best_outcome, best_ko, best_w_stats, best_l_stats, best_att
 
-async def process_and_broadcast_scorecard(message: discord.Message, require_tag: bool = True):
+async def process_and_broadcast_scorecard(message: discord.Message, require_tag: bool = True, bucket_override: str = None):
     image_attachments = [
         att for att in message.attachments
         if (att.content_type and "image" in att.content_type)
@@ -2443,6 +2450,8 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
         f"Reading CompuBox stats for {uploader.mention}" + (f" vs. {opponent.mention}!" if opponent else "!")
     )
 
+    target_bucket = bucket_override if bucket_override in ("spar", "ranked") else detect_scorecard_bucket(message.content)
+    is_spar_bucket = (target_bucket == "spar")
     caption_intent = parse_fight_caption_intent(message.content, uploader.id, opponent.id if opponent else None)
     report_text, vision_outcome, vision_ko, w_stats, l_stats, att = await scan_all_scorecard_attachments(
         image_attachments=image_attachments,
@@ -2475,11 +2484,11 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
     tourney_summary = ""
 
     if final_outcome == "draw":
-        add_fight_delta_to_bucket(FIGHTER_RECORDS[uploader.id], "ranked", draw_d=1, cb_stats=w_stats)
+        add_fight_delta_to_bucket(FIGHTER_RECORDS[uploader.id], target_bucket, draw_d=1, cb_stats=w_stats)
         FIGHTER_RECORDS[uploader.id]["verified"] = True
         append_fight_log_entry(FIGHTER_RECORDS[uploader.id], "D", opponent_base, "DRAW")
         if opponent:
-            add_fight_delta_to_bucket(FIGHTER_RECORDS[opponent.id], "ranked", draw_d=1, cb_stats=l_stats)
+            add_fight_delta_to_bucket(FIGHTER_RECORDS[opponent.id], target_bucket, draw_d=1, cb_stats=l_stats)
             FIGHTER_RECORDS[opponent.id]["verified"] = True
             append_fight_log_entry(FIGHTER_RECORDS[opponent.id], "D", uploader_base, "DRAW")
         winner_member = None
@@ -2504,7 +2513,7 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
 
     if winner_member:
         w_rec = FIGHTER_RECORDS[winner_member.id]
-        add_fight_delta_to_bucket(w_rec, "ranked", win_d=1, ko_d=(1 if is_ko else 0), cb_stats=w_stats)
+        add_fight_delta_to_bucket(w_rec, target_bucket, win_d=1, ko_d=(1 if is_ko else 0), cb_stats=w_stats)
         w_rec["verified"] = True
         w_punch_str = f"{w_stats['landed']}/{w_stats['thrown']}" if w_stats.get("thrown", 0) > 0 else ""
         append_fight_log_entry(
@@ -2517,7 +2526,7 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
 
         if loser_member:
             l_rec = FIGHTER_RECORDS[loser_member.id]
-            add_fight_delta_to_bucket(l_rec, "ranked", loss_d=1, cb_stats=l_stats)
+            add_fight_delta_to_bucket(l_rec, target_bucket, loss_d=1, cb_stats=l_stats)
             l_rec["verified"] = True
             l_punch_str = f"{l_stats['landed']}/{l_stats['thrown']}" if l_stats.get("thrown", 0) > 0 else ""
             append_fight_log_entry(
@@ -2528,11 +2537,12 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
                 l_punch_str
             )
 
-            tourney_advanced, tourney_summary = advance_tournament_match(
-                winner_id=winner_member.id,
-                loser_id=loser_member.id,
-                is_ko=is_ko
-            )
+            if not is_spar_bucket:
+                tourney_advanced, tourney_summary = advance_tournament_match(
+                    winner_id=winner_member.id,
+                    loser_id=loser_member.id,
+                    is_ko=is_ko
+                )
     else:
         apply_compubox(FIGHTER_RECORDS[uploader.id], w_stats)
         if opponent:
@@ -2544,11 +2554,12 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
         await refresh_posted_bracket_card(message.guild)
 
     try:
-        u_d = FIGHTER_RECORDS[uploader.id]
-        await uploader.edit(nick=format_record_nick(uploader_base, u_d["wins"], u_d["losses"], u_d.get("draws", 0), u_d.get("kos", 0)))
-        if opponent:
-            o_d = FIGHTER_RECORDS[opponent.id]
-            await opponent.edit(nick=format_record_nick(opponent_base, o_d["wins"], o_d["losses"], o_d.get("draws", 0), o_d.get("kos", 0)))
+        if not is_spar_bucket:
+            u_d = FIGHTER_RECORDS[uploader.id]
+            await uploader.edit(nick=format_record_nick(uploader_base, u_d["wins"], u_d["losses"], u_d.get("draws", 0), u_d.get("kos", 0)))
+            if opponent:
+                o_d = FIGHTER_RECORDS[opponent.id]
+                await opponent.edit(nick=format_record_nick(opponent_base, o_d["wins"], o_d["losses"], o_d.get("draws", 0), o_d.get("kos", 0)))
     except Exception as e:
         print(f"[NICKNAME EDIT ERROR]: {e}")
 
@@ -2711,6 +2722,18 @@ async def daily_midnight_call():
             await channel.send(content="@everyone 🔔 **MIDNIGHT BELL IN THE CGP MAINFRAME GYM:** 👇", embed=embed, view=PromoButtons(track['url']))
         break
 
+LEADERBOARD_HOWTO_TIPS = [
+    "📌 **Gym Pro-Tip (Ranked Scorecards):** Upload your screenshot in `#scorecard-submissions` and **@tag your opponent** (`W vs @fighter`, `KO vs @fighter`, or `I lost to @fighter`). Ranked bouts update your `[W-L-D-K]` nickname and live hub!",
+    "📌 **Gym Pro-Tip (Spar / Unranked):** Sparring? Include **`spar`** or **`unranked`** with your screenshot and `@opponent` tag (or use `!logspar`) so your **Spar Record & Spar CompuBox** stack without touching your Ranked record!",
+    "📌 **Gym Pro-Tip (All-Time Verification):** Run `!alltimerank` with your *Undisputed* profile/ranked screenshot to lock in your **🏅 Undisputed Verified** badge.",
+    "📌 **Gym Pro-Tip (Check Your Full Roster File):** Type **`!mystats`** (or **`!stats`**) to view both your **Ranked** and **Spar** records, CompuBox punch totals, accuracy, and recent fight log."
+]
+
+def get_next_fact_or_tip() -> str:
+    if random.random() < 0.35:
+        return draw_from_deck("howto_tips", LEADERBOARD_HOWTO_TIPS)
+    return get_next_boxing_fact()
+
 @tasks.loop(hours=6)
 async def periodic_boxing_history():
     await bot.wait_until_ready()
@@ -2719,7 +2742,7 @@ async def periodic_boxing_history():
     for guild in bot.guilds:
         channel = get_elite_feed_channel(guild)
         if channel:
-            await channel.send(f"🥊 **CGP Mainframe Gym Ringside History Vault:**\n{get_next_boxing_fact()}")
+            await channel.send(f"🥊 **CGP Mainframe Gym Ringside Vault:**\n{get_next_fact_or_tip()}")
         break
 
 
@@ -3330,7 +3353,7 @@ async def on_message(message):
         or any(k in msg for k in ["scorecard", "compubox", "punch stats", "punchstat", "stat card"])
     ):
         answered_messages.add(message.id)
-        await process_and_broadcast_scorecard(message, require_tag=True)
+        await process_and_broadcast_scorecard(message, require_tag=True, bucket_override=detect_scorecard_bucket(message.content))
         return
 
     if is_creator and (is_mentioned or "coach" in msg):
@@ -4695,7 +4718,8 @@ async def mystats(ctx, member: discord.Member = None):
             description=(
                 f"{hbo_line}\n\n"
                 f"**Fighter:** {target.mention} • {status}\n"
-                f"**Official Ledger:** **`[{wins}W - {losses}L - {draws}D - {kos}K]`** (`{win_pct}` Win | `{ko_rate}` KO Rate)\n"
+                f"**🏅 Ranked Ledger:** **`[{wins}W - {losses}L - {draws}D - {kos}K]`** (`{win_pct}` Win | `{ko_rate}` KO Rate)\n"
+                f"**🟢 Spar / Unranked Ledger:** **`[{data.get('spar',{}).get('wins',0)}W - {data.get('spar',{}).get('losses',0)}L - {data.get('spar',{}).get('draws',0)}D - {data.get('spar',{}).get('kos',0)}K]`**\n"
                 f"**CompuBox Totals:** `{landed}/{thrown}` Landed (`{acc}`) • Body: `{body}` • Power: `{power}` • KDs: `{kds}` • Counters: `{counters}`\n"
                 f"**Golden Tickets:** 🎫 `{gt}`\n\n"
                 f"### 📋 RECENT FIGHT LOG (LAST {min(len(logs), 5) if logs else 0}):\n{recent_log_block}"
