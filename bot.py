@@ -2079,12 +2079,20 @@ def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_s
 async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "") -> dict:
     global last_ai_call_time
     prompt = (
-        f"You are reading an Undisputed boxing game ALL-TIME RECORD summary screenshot for Discord user '{uploader_name}'. "
+        f"You are reading an Undisputed boxing game ALL-TIME RECORD / PROFILE screenshot for Discord user '{uploader_name}'. "
         f"Caption: '{caption}'.\n"
-        "Note: Undisputed all-time screens show record summaries (fights, wins, KO wins, rounds boxed, win streak, win rate), NOT lifetime CompuBox punch totals.\n"
-        "Extract visible integers (use -1 if not visible):\n"
-        "GAMERTAG: UNKNOWN\nMATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
-        "TOTAL_FIGHTS: -1\nWINS: -1\nLOSSES: -1\nDRAWS: -1\nKO_WINS: -1\nROUNDS_BOXED: -1\nWIN_STREAK: -1\nWIN_RATE_PCT: -1\n"
+        "Look closely at the entire screenshot (including banners, cards, division/rank badges like GOLD 3, gamertags, and any numbers).\n"
+        "Extract every visible integer (use -1 if not visible):\n"
+        "GAMERTAG: UNKNOWN\n"
+        "MATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
+        "TOTAL_FIGHTS: -1\n"
+        "WINS: -1\n"
+        "LOSSES: -1\n"
+        "DRAWS: -1\n"
+        "KO_WINS: -1\n"
+        "ROUNDS_BOXED: -1\n"
+        "WIN_STREAK: -1\n"
+        "WIN_RATE_PCT: -1\n"
         "SUMMARY: one short sentence"
     )
     image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
@@ -2092,7 +2100,7 @@ async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str,
         "gamertag": "", "matched": "UNKNOWN",
         "total_fights": None, "wins": None, "losses": None, "draws": None,
         "kos": None, "rounds_boxed": None, "win_streak": None, "win_rate": None,
-        "summary": "All-time record baseline scanned (CompuBox punch stats accumulate from post-fight scorecards)."
+        "summary": "All-time record baseline scanned (no W/L/D/K numbers visible on this screen)."
     }
     async with ai_lock:
         now = asyncio.get_event_loop().time()
@@ -2105,30 +2113,36 @@ async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str,
                 last_ai_call_time = asyncio.get_event_loop().time()
                 if resp and resp.text:
                     txt = resp.text.strip()
+                    print(f"[ALL-TIME VISION RAW]: {txt[:320]}")
                     g_m = re.search(r"GAMERTAG:\s*([^\n]+)", txt, re.IGNORECASE)
-                    if g_m: parsed["gamertag"] = g_m.group(1).strip()
+                    if g_m:
+                        gt_val = g_m.group(1).strip().strip("*`")
+                        if gt_val.upper() != "UNKNOWN":
+                            parsed["gamertag"] = gt_val
                     m_tag = re.search(r"MATCHED_GAMERTAG:\s*(YES|NO|UNKNOWN)", txt, re.IGNORECASE)
-                    if m_tag: parsed["matched"] = m_tag.group(1).upper()
+                    if m_tag:
+                        parsed["matched"] = m_tag.group(1).upper()
                     for field_key, label in [
                         ("total_fights", "TOTAL_FIGHTS"), ("wins", "WINS"), ("losses", "LOSSES"),
                         ("draws", "DRAWS"), ("kos", "KO_WINS"), ("rounds_boxed", "ROUNDS_BOXED"),
                         ("win_streak", "WIN_STREAK")
                     ]:
-                        fm = re.search(rf"{label}:\s*(-?\d+)", txt, re.IGNORECASE)
+                        fm = re.search(rf"{label}\s*[:=]?\s*\**(-?\d+)\**", txt, re.IGNORECASE)
                         if fm:
                             val = int(fm.group(1))
-                            if val >= 0: parsed[field_key] = val
-                    wr_m = re.search(r"WIN_RATE_PCT:\s*(-?\d+(?:\.\d+)?)", txt, re.IGNORECASE)
+                            if val >= 0:
+                                parsed[field_key] = val
+                    wr_m = re.search(r"WIN_RATE_PCT\s*[:=]?\s*\**(-?\d+(?:\.\d+)?)\**", txt, re.IGNORECASE)
                     if wr_m and float(wr_m.group(1)) >= 0:
                         parsed["win_rate"] = f"{float(wr_m.group(1)):.1f}%"
                     sm = re.search(r"SUMMARY:\s*(.+)", txt, re.IGNORECASE)
-                    if sm: parsed["summary"] = sm.group(1).strip()
+                    if sm:
+                        parsed["summary"] = sm.group(1).strip()
                     return parsed
             except Exception as e:
                 last_ai_call_time = asyncio.get_event_loop().time()
                 print(f"[ALL-TIME VISION ERROR]: {e}")
     return parsed
-
 # ================= AI VISION SCORECARD & AUTOMATIC RECORD + BRACKET UPDATER =================
 vision_scanner_model = genai.GenerativeModel(
     model_name="gemini-2.5-flash",
@@ -4360,6 +4374,8 @@ async def alltimerank_cmd(ctx, member: discord.Member = None, wins: int = None, 
         img_bytes = await attachments[0].read()
         scan = await analyze_all_time_stats_with_vision(img_bytes, attachments[0].content_type or "image/jpeg", base_name, ctx.message.content)
         vision_summary = scan.get("summary", vision_summary)
+        if (scan.get("wins") is None and scan.get("losses") is None and wins is None and losses is None):
+            vision_summary += " (Tip: If the game screen doesn't show W/L numbers, pass `!alltimerank @user W L D KO` or reply with numbers.)"
         if scan.get("matched") == "NO" and not is_admin:
             try:
                 await status_msg.edit(content=f"⚠️ Gamertag didn't clearly match `{base_name}`. Tag **Commissioner Clone Geek**.")
@@ -4372,6 +4388,12 @@ async def alltimerank_cmd(ctx, member: discord.Member = None, wins: int = None, 
             await status_msg.delete()
         except Exception:
             pass
+    cap_rec = re.search(r'\b(\d{1,3})\s*[wW\-/]\s*(\d{1,3})(?:\s*[lL\-/]\s*(\d{1,3}))?(?:\s*[dD\-/]\s*(\d{1,3}))?(?:\s*[kK])?\b', ctx.message.content or '')
+    if cap_rec and wins is None and losses is None:
+        rk["wins"] = int(cap_rec.group(1))
+        rk["losses"] = int(cap_rec.group(2))
+        if cap_rec.group(3) is not None: rk["draws"] = int(cap_rec.group(3))
+        if cap_rec.group(4) is not None: rk["kos"] = int(cap_rec.group(4))
     if wins is not None: rk["wins"] = int(wins)
     if losses is not None: rk["losses"] = int(losses)
     if draws is not None: rk["draws"] = int(draws)
@@ -4484,7 +4506,11 @@ async def sparalltime_cmd(ctx, member: discord.Member = None, wins: int = None, 
     )
     if attachments:
         embed.set_image(url=attachments[0].url)
-    await ctx.send(embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
+    spar_shout = (
+        f"🟢 **UNRANKED / SPAR BASELINE SYNCED!** {target.mention} logged **`[{sp['wins']}W-{sp['losses']}L-{sp['draws']}D-{sp['kos']}K]`** "
+        f"on their spar ledger (Ranked untouched!)."
+    )
+    await ctx.send(content=spar_shout, embed=embed, view=PromoButtons(DEFAULT_SOUNDCLOUD_URL))
 
 @bot.command(name="sparrecord", aliases=["unrankedrecord", "sparstats"])
 async def sparrecord_cmd(ctx, member: discord.Member = None):
