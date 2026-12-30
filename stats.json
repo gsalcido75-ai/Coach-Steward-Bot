@@ -241,11 +241,11 @@
     },
     "1329197310449680428": {
         "name": "Nate",
-        "wins": 0,
-        "losses": 0,
+        "wins": 65,
+        "losses": 42,
         "kos": 0,
         "verified": true,
-        "draws": 0,
+        "draws": 2,
         "golden_tickets": 0,
         "punches_landed": 0,
         "punches_thrown": 0,
@@ -254,13 +254,13 @@
         "knockdowns": 0,
         "counters": 0,
         "accuracy": "0%",
-        "rank": "Bronze",
-        "undisputed_verified": false,
-        "verified_badge": "",
+        "rank": "Gold",
+        "undisputed_verified": true,
+        "verified_badge": "\ud83c\udfc5 Undisputed Verified",
         "ranked": {
-            "wins": 0,
-            "losses": 0,
-            "draws": 0,
+            "wins": 65,
+            "losses": 42,
+            "draws": 2,
             "kos": 0,
             "punches_landed": 0,
             "punches_thrown": 0,
@@ -269,7 +269,12 @@
             "knockdowns": 0,
             "counters": 0,
             "accuracy": "0%",
-            "alltime_baseline": {}
+            "alltime_baseline": {
+                "total_fights": 109,
+                "win_rate": "59.63",
+                "source": "undisputed_alltime_screenshot",
+                "updated_at": "2026-12-30 12:08 PM CST"
+            }
         },
         "spar": {
             "wins": 0,
@@ -285,7 +290,10 @@
             "accuracy": "0%",
             "alltime_baseline": {}
         },
-        "compubox_scope": "cgp_tracked_since_joining"
+        "compubox_scope": "cgp_tracked_since_joining",
+        "undisputed_gamertag": "Nate_Factor",
+        "verified_source": "ranked_all_time_screenshot",
+        "verified_at": "2026-12-30 12:08 PM CST"
     },
     "999695204078600212": {
         "name": "ToneLope400",
@@ -5200,9 +5208,9 @@
         "history_log": [],
         "channel_id": null,
         "message_id": null,
-        "updated_at": "2026-12-30 11:51:46 AM CST"
+        "updated_at": "2026-12-30 12:08:34 PM CST"
     },
-    "_last_synced": "2026-12-30T11:51:46.289326-06:00",
+    "_last_synced": "2026-12-30T12:08:34.326831-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
