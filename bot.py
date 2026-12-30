@@ -1627,12 +1627,12 @@ generation_config = {
 }
 
 primary_model = genai.GenerativeModel(
-    model_name="gemini-2.5-flash",
+    model_name="gemini-2.5-flash-lite",
     generation_config=generation_config,
     system_instruction=SYSTEM_PROMPT
 )
 fallback_model = genai.GenerativeModel(
-    model_name="gemini-2.0-flash",
+    model_name="gemini-2.5-flash",
     generation_config=generation_config,
     system_instruction=SYSTEM_PROMPT
 )
@@ -2078,11 +2078,11 @@ def apply_all_time_verification(rec: dict, source_label: str = "all_time_stats_s
 
 async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str, uploader_name: str, caption: str = "") -> dict:
     global last_ai_call_time
-    pass1_prompt = (
-        f"You are Coach Steward's resilient vision reader for Discord fighter '{uploader_name}'. "
+    prompt = (
+        f"You are reading an Undisputed boxing game ALL-TIME RECORD / PROFILE screenshot for Discord user '{uploader_name}'. "
         f"Caption: '{caption}'.\n"
-        "Read ANY screenshot uploaded for all-time verification (lobby menu cards, cropped phone shots, blurry/compressed grabs, profiles, tiles). "
-        "Extract whatever is visible without refusing messy images. Return lines:\n"
+        "Look closely at the entire screenshot (including banners, cards, division/rank badges like GOLD 3, gamertags, and any numbers).\n"
+        "Extract every visible integer (use -1 if not visible):\n"
         "GAMERTAG: UNKNOWN\n"
         "MATCHED_GAMERTAG: YES or NO or UNKNOWN\n"
         "TOTAL_FIGHTS: -1\n"
@@ -2093,109 +2093,69 @@ async def analyze_all_time_stats_with_vision(image_bytes: bytes, mime_type: str,
         "ROUNDS_BOXED: -1\n"
         "WIN_STREAK: -1\n"
         "WIN_RATE_PCT: -1\n"
-        "VISION_STATUS: OK or PARTIAL or FAILED\n"
         "SUMMARY: one short sentence"
-    )
-    pass2_prompt = (
-        f"Second-pass OCR for Undisputed fighter '{uploader_name}'. Ignore UI clutter; find any gamertag, rank/division (like GOLD 3), "
-        "and any W/L/D/KO or Wins/Losses/Draws/KOs numbers anywhere on screen. "
-        "Reply with: GAMERTAG=..., WINS=..., LOSSES=..., DRAWS=..., KOS=..., SUMMARY=..."
     )
     image_part = {"mime_type": mime_type or "image/jpeg", "data": image_bytes}
     parsed = {
         "gamertag": "", "matched": "UNKNOWN",
         "total_fights": None, "wins": None, "losses": None, "draws": None,
         "kos": None, "rounds_boxed": None, "win_streak": None, "win_rate": None,
-        "vision_status": "FAILED",
-        "summary": "Vision could not read numbers from this image."
+        "summary": "All-time record baseline scanned (no W/L/D/K numbers visible on this screen)."
     }
-
-    def _apply_text(txt: str):
-        nonlocal parsed
-        clean = re.sub(r'[*`]', '', txt)
-        g_m = re.search(r"GAMERTAG\s*[:=]\s*([^\n,]+)", clean, re.IGNORECASE)
-        if g_m:
-            gt = g_m.group(1).strip()
-            if gt and gt.upper() != "UNKNOWN":
-                parsed["gamertag"] = gt
-        m_tag = re.search(r"MATCHED_GAMERTAG\s*[:=]\s*(YES|NO|UNKNOWN)", clean, re.IGNORECASE)
-        if m_tag:
-            parsed["matched"] = m_tag.group(1).upper()
-        st_m = re.search(r"VISION_STATUS\s*[:=]\s*(OK|PARTIAL|FAILED)", clean, re.IGNORECASE)
-        if st_m:
-            parsed["vision_status"] = st_m.group(1).upper()
-
-        patterns = {
-            "total_fights": [r"TOTAL_FIGHTS\s*[:=]?\s*(-?\d+)", r"(\d+)\s*(?:total\s*)?fights"],
-            "wins": [r"\bWINS?\s*[:=]?\s*(-?\d+)", r"\b(\d+)\s*(?:wins?|w)\b"],
-            "losses": [r"\bLOSS(?:ES)?\s*[:=]?\s*(-?\d+)", r"\b(\d+)\s*(?:losses?|loss|l)\b"],
-            "draws": [r"\bDRAWS?\s*[:=]?\s*(-?\d+)", r"\b(\d+)\s*(?:draws?|d)\b"],
-            "kos": [r"\bKO_WINS?\s*[:=]?\s*(-?\d+)", r"\bKOS?\s*[:=]?\s*(-?\d+)", r"\b(\d+)\s*(?:kos?|ko'd)\b"],
-            "rounds_boxed": [r"ROUNDS_BOXED\s*[:=]?\s*(-?\d+)", r"(\d+)\s*rounds"],
-            "win_streak": [r"WIN_STREAK\s*[:=]?\s*(-?\d+)"]
-        }
-        for key, pats in patterns.items():
-            if parsed.get(key) is not None:
-                continue
-            for pat in pats:
-                m = re.search(pat, clean, re.IGNORECASE)
-                if m:
-                    val = int(m.group(1))
-                    if val >= 0:
-                        parsed[key] = val
-                        break
-        wr_m = re.search(r"WIN_RATE_PCT\s*[:=]?\s*(-?\d+(?:\.\d+)?)", clean, re.IGNORECASE)
-        if wr_m and float(wr_m.group(1)) >= 0 and not parsed.get("win_rate"):
-            parsed["win_rate"] = f"{float(wr_m.group(1)):.1f}%"
-        sm = re.search(r"SUMMARY\s*[:=]\s*(.+)", clean, re.IGNORECASE)
-        if sm and sm.group(1).strip():
-            parsed["summary"] = sm.group(1).strip()
-
     async with ai_lock:
         now = asyncio.get_event_loop().time()
         elapsed = now - last_ai_call_time
         if elapsed < 2.2:
             await asyncio.sleep(2.2 - elapsed)
-
-        models = [vision_scanner_model, vision_fallback_model, primary_model]
-        for model in models:
+        for model in (
+            genai.GenerativeModel(model_name="gemini-2.5-flash", generation_config={"temperature": 0.1, "max_output_tokens": 2048}),
+            genai.GenerativeModel(model_name="gemini-2.5-flash-lite", generation_config={"temperature": 0.1, "max_output_tokens": 2048}),
+            vision_scanner_model,
+            vision_fallback_model,
+            primary_model,
+        ):
             try:
-                resp = await model.generate_content_async([pass1_prompt, image_part])
+                resp = await model.generate_content_async([prompt, image_part])
                 last_ai_call_time = asyncio.get_event_loop().time()
                 if resp and resp.text:
-                    print(f"[ALL-TIME PASS1 {model._model_name}]: {resp.text[:300]}")
-                    _apply_text(resp.text)
-                    if any(parsed.get(k) is not None for k in ("wins", "losses", "draws", "kos")):
-                        parsed["vision_status"] = "OK"
-                        return parsed
+                    txt = resp.text.strip()
+                    print(f"[ALL-TIME VISION RAW]: {txt[:320]}")
+                    g_m = re.search(r"GAMERTAG:\s*([^\n]+)", txt, re.IGNORECASE)
+                    if g_m:
+                        gt_val = g_m.group(1).strip().strip("*`")
+                        if gt_val.upper() != "UNKNOWN":
+                            parsed["gamertag"] = gt_val
+                    m_tag = re.search(r"MATCHED_GAMERTAG:\s*(YES|NO|UNKNOWN)", txt, re.IGNORECASE)
+                    if m_tag:
+                        parsed["matched"] = m_tag.group(1).upper()
+                    for field_key, label in [
+                        ("total_fights", "TOTAL_FIGHTS"), ("wins", "WINS"), ("losses", "LOSSES"),
+                        ("draws", "DRAWS"), ("kos", "KO_WINS"), ("rounds_boxed", "ROUNDS_BOXED"),
+                        ("win_streak", "WIN_STREAK")
+                    ]:
+                        fm = re.search(rf"{label}\s*[:=]?\s*\**(-?\d+)\**", txt, re.IGNORECASE)
+                        if fm:
+                            val = int(fm.group(1))
+                            if val >= 0:
+                                parsed[field_key] = val
+                    wr_m = re.search(r"WIN_RATE_PCT\s*[:=]?\s*\**(-?\d+(?:\.\d+)?)\**", txt, re.IGNORECASE)
+                    if wr_m and float(wr_m.group(1)) >= 0:
+                        parsed["win_rate"] = f"{float(wr_m.group(1)):.1f}%"
+                    sm = re.search(r"SUMMARY:\s*(.+)", txt, re.IGNORECASE)
+                    if sm:
+                        parsed["summary"] = sm.group(1).strip()
+                    return parsed
             except Exception as e:
                 last_ai_call_time = asyncio.get_event_loop().time()
-                print(f"[ALL-TIME PASS1 ERR {model._model_name}]: {e}")
-                parsed["summary"] = f"Vision retry notice: {str(e)[:120]}"
-
-        # Second-chance resilient pass on messy/cropped images
-        for model in (vision_fallback_model, primary_model):
-            try:
-                resp = await model.generate_content_async([pass2_prompt, image_part])
-                last_ai_call_time = asyncio.get_event_loop().time()
-                if resp and resp.text:
-                    print(f"[ALL-TIME PASS2 {model._model_name}]: {resp.text[:300]}")
-                    _apply_text(resp.text)
-                    if any(parsed.get(k) is not None for k in ("wins", "losses", "draws", "kos")):
-                        parsed["vision_status"] = "PARTIAL"
-                        return parsed
-            except Exception as e:
-                last_ai_call_time = asyncio.get_event_loop().time()
-                print(f"[ALL-TIME PASS2 ERR {model._model_name}]: {e}")
-
+                print(f"[ALL-TIME VISION ERROR]: {e}")
     return parsed
 # ================= AI VISION SCORECARD & AUTOMATIC RECORD + BRACKET UPDATER =================
 vision_scanner_model = genai.GenerativeModel(
-    model_name="gemini-2.5-flash",
+    model_name="gemini-2.5-flash-lite",
     generation_config={"temperature": 0.1, "max_output_tokens": 2048}
 )
 vision_fallback_model = genai.GenerativeModel(
-    model_name="gemini-2.0-flash",
+    model_name="gemini-2.5-flash",
     generation_config={"temperature": 0.1, "max_output_tokens": 2048}
 )
 
@@ -4465,7 +4425,6 @@ async def alltimerank_cmd(ctx, member: discord.Member = None, wins: int = None, 
             f"**Rank Tier:** **{get_rank_badge(rec)}**\n"
             f"**Ranked Baseline:** **`[{rk['wins']}W-{rk['losses']}L-{rk['draws']}D-{rk['kos']}K]`**\n"
             f"**CGP-Tracked CompuBox (Since Joining):** `{rk.get('punches_landed',0)}/{rk.get('punches_thrown',0)}` (`{rk.get('accuracy','0%')}`) • Body `{rk.get('body_landed',0)}` | Power `{rk.get('power_landed',0)}` | KDs `{rk.get('knockdowns',0)}` | Counters `{rk.get('counters',0)}`\n"
-            f"**Reader Status:** `{scan.get('vision_status', 'MANUAL') if attachments else 'MANUAL'}`\n"
             f"**Notes:** {vision_summary}\n"
             f"**Sync:** {'`LIVE`' if synced_ok else '`LOCAL`'}"
         ),
