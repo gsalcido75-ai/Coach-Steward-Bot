@@ -5208,7 +5208,7 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1588267010213683262,
-        "updated_at": "2026-12-31 02:01:43 PM CST",
+        "updated_at": "2026-12-31 05:23:33 PM CST",
         "buy_in": 5,
         "pot_target": 40,
         "pot_collected": 10,
@@ -5245,7 +5245,7 @@
             "loser": ""
         }
     ],
-    "_last_synced": "2026-12-31T14:01:43.326875-06:00",
+    "_last_synced": "2026-12-31T17:23:33.204265-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
