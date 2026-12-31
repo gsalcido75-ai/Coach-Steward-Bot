@@ -5206,15 +5206,25 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1588267010213683262,
-        "updated_at": "2026-12-31 01:35:46 PM CST",
+        "updated_at": "2026-12-31 01:41:39 PM CST",
         "buy_in": 5,
         "pot_target": 40,
-        "pot_collected": 0,
-        "paid_entrants": [],
+        "pot_collected": 5,
+        "paid_entrants": [
+            1279476207603290197
+        ],
         "payout_status": "open",
         "cashapp_handle": "$CloneGeek"
     },
     "_sports_center_feed": [
+        {
+            "time": "Dec 31 \u2022 01:41 PM CST",
+            "category": "PAYMENT VERIFIED",
+            "headline": "\u2705 Clone_Geek is LOCKED IN & PAID ($5)",
+            "details": "Pot Meter: $5 / $40 (1/8 Paid) \u2022 7 paid spot(s) remaining!",
+            "winner": "",
+            "loser": ""
+        },
         {
             "time": "Dec 31 \u2022 12:46 PM CST",
             "category": "BRACKET OPEN",
@@ -5224,7 +5234,7 @@
             "loser": ""
         }
     ],
-    "_last_synced": "2026-12-31T13:35:46.564745-06:00",
+    "_last_synced": "2026-12-31T13:41:39.327376-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
