@@ -4184,7 +4184,7 @@
         "compubox_scope": "cgp_tracked_since_joining"
     },
     "1293213150329700423": {
-        "name": "BBK Promotions \ud83e\udeaa",
+        "name": "BBK Promotions \ud83e\udeaa [",
         "wins": 0,
         "losses": 0,
         "kos": 0,
@@ -5149,8 +5149,12 @@
         "tier": "pay2play",
         "title": "8-MAN $5 PAY-TO-PLAY GAUNTLET ($40.00 WINNER-TAKE-ALL POT)",
         "max_slots": 8,
-        "entrants": [],
-        "entrant_names": {},
+        "entrants": [
+            1293213150329700423
+        ],
+        "entrant_names": {
+            "1293213150329700423": "BBK Promotions \ud83e\udeaa ["
+        },
         "matches": {
             "QF1": {
                 "p1": null,
@@ -5200,7 +5204,7 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1588267010213683262,
-        "updated_at": "2026-12-31 12:50:51 PM CST",
+        "updated_at": "2026-12-31 12:54:09 PM CST",
         "buy_in": 5,
         "pot_target": 40,
         "pot_collected": 0,
@@ -5218,7 +5222,7 @@
             "loser": ""
         }
     ],
-    "_last_synced": "2026-12-31T12:50:51.878304-06:00",
+    "_last_synced": "2026-12-31T12:54:09.874724-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
