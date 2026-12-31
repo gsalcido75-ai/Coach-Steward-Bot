@@ -724,6 +724,35 @@ TOURNAMENT_TIERS = {
     }
 }
 
+PAY2PLAY_BUYINS = {
+    5:  {"buy_in": "$5.00 Buy-In (Cash App: $CloneGeek • 0% Cut)",  "purse": "$40.00 Winner-Take-All Pot"},
+    10: {"buy_in": "$10.00 Buy-In (Cash App: $CloneGeek • 0% Cut)", "purse": "$80.00 Winner-Take-All Pot"},
+    15: {"buy_in": "$15.00 Buy-In (Cash App: $CloneGeek • 0% Cut)", "purse": "$120.00 Winner-Take-All Pot"},
+    20: {"buy_in": "$20.00 Buy-In (or 1x Golden Ticket • 0% Cut)",  "purse": "$160.00 Winner-Take-All Pot"},
+}
+
+SPORTS_CENTER_FEED = []
+
+def add_sportscenter_entry(category: str, headline: str, details: str = "", winner: str = "", loser: str = ""):
+    entry = {
+        "time": datetime.datetime.now(CENTRAL_TZ).strftime("%b %d • %I:%M %p CST"),
+        "category": category.upper(),
+        "headline": headline,
+        "details": details,
+        "winner": winner,
+        "loser": loser
+    }
+    SPORTS_CENTER_FEED.insert(0, entry)
+    if len(SPORTS_CENTER_FEED) > 20:
+        del SPORTS_CENTER_FEED[20:]
+
+def set_pay2play_tier(amount: int, title: str = None) -> str:
+    cfg = PAY2PLAY_BUYINS.get(amount, PAY2PLAY_BUYINS[5])
+    TOURNAMENT_TIERS["pay2play"]["badge"] = f"💰 8-MAN ${amount} PAY-TO-PLAY GAUNTLET"
+    TOURNAMENT_TIERS["pay2play"]["buy_in"] = cfg["buy_in"]
+    TOURNAMENT_TIERS["pay2play"]["stakes"] = f"{cfg['purse']} — All bouts count toward Ranked [W-L-D-K]!"
+    return title or f"8-MAN ${amount} PAY-TO-PLAY GAUNTLET ({cfg['purse'].split(' — ')[0].upper()})"
+
 def get_default_tournament_state() -> dict:
     return {
         "active": False,
@@ -747,7 +776,13 @@ def get_default_tournament_state() -> dict:
         "history_log": [],
         "channel_id": None,
         "message_id": None,
-        "updated_at": None
+        "updated_at": None,
+        "buy_in": 0,
+        "pot_target": 0,
+        "pot_collected": 0,
+        "paid_entrants": [],
+        "payout_status": "open",
+        "cashapp_handle": "$CloneGeek"
     }
 
 ACTIVE_TOURNAMENT = get_default_tournament_state()
@@ -1111,6 +1146,7 @@ def write_records_to_disk():
         entry["rank"] = get_cgp_rank(entry)
         export_payload[str(k)] = entry
     export_payload["_tournament"] = ACTIVE_TOURNAMENT
+    export_payload["_sports_center_feed"] = list(SPORTS_CENTER_FEED)
     export_payload["_last_synced"] = datetime.datetime.now(CENTRAL_TZ).isoformat()
     
     export_payload["_soundcloud"] = dict(SOUNDCLOUD_STATE)
@@ -1152,7 +1188,7 @@ async def save_and_sync_records() -> bool:
         return False
 
 def load_records():
-    global ACTIVE_TOURNAMENT, SOUNDCLOUD_STATE
+    global ACTIVE_TOURNAMENT, SOUNDCLOUD_STATE, SPORTS_CENTER_FEED
     file_path = STATS_FILE_PATH
     if os.path.exists(file_path):
         try:
@@ -1166,6 +1202,8 @@ def load_records():
                     ACTIVE_TOURNAMENT = default_t
                 if "_soundcloud" in data and isinstance(data["_soundcloud"], dict):
                     SOUNDCLOUD_STATE.update(data["_soundcloud"])
+                if "_sports_center_feed" in data and isinstance(data["_sports_center_feed"], list):
+                    SPORTS_CENTER_FEED = data["_sports_center_feed"][:20]
                 for k, v in data.items():
                     if str(k).isdigit() and isinstance(v, dict):
                         v.setdefault("wins", 0)
@@ -1453,7 +1491,9 @@ def build_tournament_bracket_embed():
             w, l, d, k = rec.get("wins", 0), rec.get("losses", 0), rec.get("draws", 0), rec.get("kos", 0)
             gt = rec.get("golden_tickets", 0)
             gt_badge = f" 🎫*(x{gt})*" if gt > 0 else ""
-            slot_lines.append(f"`Seed #{idx}:` 🥊 <@{uid}> (**{f_name}** `[{w}W-{l}L-{d}D-{k}K]`){gt_badge}")
+            paid_list = [int(x) for x in ACTIVE_TOURNAMENT.get("paid_entrants", [])]
+            pay_badge = (" ✅ **PAID**" if uid in paid_list else " ⏳ *Unpaid*") if t_tier == "pay2play" else ""
+            slot_lines.append(f"`Seed #{idx}:` 🥊 <@{uid}> (**{f_name}** `[{w}W-{l}L-{d}D-{k}K]`){gt_badge}{pay_badge}")
         else:
             slot_lines.append(f"`Seed #{idx}:` 🔓 *OPEN 8-MAN SEED — Click 'Lock In My Slot' Below!*")
 
@@ -2547,6 +2587,18 @@ async def process_and_broadcast_scorecard(message: discord.Message, require_tag:
         apply_compubox(FIGHTER_RECORDS[uploader.id], w_stats)
         if opponent:
             apply_compubox(FIGHTER_RECORDS[opponent.id], l_stats)
+
+    if winner_member and loser_member:
+        w_n = clean_base_name(winner_member.display_name)
+        l_n = clean_base_name(loser_member.display_name)
+        m_txt = "KO/Stoppage" if is_ko else "Decision"
+        add_sportscenter_entry(
+            "FINAL" if not tourney_advanced else "BRACKET FINAL",
+            f"{w_n} def. {l_n} ({m_txt})",
+            f"CompuBox: {w_stats['landed']}/{w_stats['thrown']} landed • Shoutout to {w_n}! Keep grinding {l_n}, run it back!",
+            winner=w_n,
+            loser=l_n
+        )
 
     await save_and_sync_records()
 
@@ -4075,11 +4127,78 @@ async def findfight(ctx, member: discord.Member = None):
 async def whoson(ctx):
     await handle_online_matchmaking(ctx.channel, ctx.author, scan_only=True)
 
+class BuyInSelectView(discord.ui.View):
+    def __init__(self, author_id: int, custom_title: str = None):
+        super().__init__(timeout=60)
+        self.author_id = author_id
+        self.custom_title = custom_title
+
+    async def _launch(self, interaction: discord.Interaction, amount: int):
+        if interaction.user.id != self.author_id and not interaction.user.guild_permissions.administrator:
+            return await interaction.response.send_message("Only the Commissioner can pick the buy-in.", ephemeral=True)
+
+        global ACTIVE_TOURNAMENT
+        final_title = set_pay2play_tier(amount, self.custom_title)
+        ACTIVE_TOURNAMENT = get_default_tournament_state()
+        ACTIVE_TOURNAMENT["active"] = True
+        ACTIVE_TOURNAMENT["tier"] = "pay2play"
+        ACTIVE_TOURNAMENT["buy_in"] = amount
+        ACTIVE_TOURNAMENT["pot_target"] = amount * 8
+        ACTIVE_TOURNAMENT["pot_collected"] = 0
+        ACTIVE_TOURNAMENT["paid_entrants"] = []
+        ACTIVE_TOURNAMENT["payout_status"] = "open"
+        ACTIVE_TOURNAMENT["title"] = final_title
+
+        add_sportscenter_entry(
+            "BRACKET OPEN",
+            f"{final_title} is now open for sign-ups!",
+            f"Entry: ${amount} via Cash App ($CloneGeek) • Winner-Take-All Pot: ${amount * 8} • All bouts count toward Ranked [W-L-D-K]."
+        )
+
+        target_ch = get_coaches_corner_channel(interaction.guild) or interaction.channel
+        sent = await target_ch.send(
+            content=(
+                f"@everyone 🚨 **OFFICIAL ${amount} BUY-IN (`${amount * 8}` WINNER-TAKE-ALL POT) 8-MAN BRACKET IS LIVE!**\n"
+                f"🎙️ **Coach Steward:** 0% promoter cut — winner takes the entire **`${amount * 8}`** pot on Cash App (`$CloneGeek`)!\n"
+                f"⚔️ Every match counts toward your **Ranked `[W-L-D-K]`** record. Lock in your seed below, then send **${amount}** to **`$CloneGeek`** (put your Discord name in the note) so the Commissioner can checkmark you **✅ Paid**: 👇"
+            ),
+            embed=build_tournament_bracket_embed(),
+            view=TournamentBracketView()
+        )
+        ACTIVE_TOURNAMENT["channel_id"] = target_ch.id
+        ACTIVE_TOURNAMENT["message_id"] = sent.id
+        await save_and_sync_records()
+        await interaction.response.edit_message(
+            content=f"✅ Launched **${amount} Buy-In (`${amount * 8}` pot)** bracket and pinged `@everyone` in {target_ch.mention}!",
+            view=None
+        )
+
+    @discord.ui.button(label="$5 ($40 Pot)", style=discord.ButtonStyle.success)
+    async def btn_5(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._launch(interaction, 5)
+
+    @discord.ui.button(label="$10 ($80 Pot)", style=discord.ButtonStyle.primary)
+    async def btn_10(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._launch(interaction, 10)
+
+    @discord.ui.button(label="$15 ($120 Pot)", style=discord.ButtonStyle.primary)
+    async def btn_15(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._launch(interaction, 15)
+
+    @discord.ui.button(label="$20 ($160 Pot)", style=discord.ButtonStyle.danger)
+    async def btn_20(self, interaction: discord.Interaction, button: discord.ui.Button):
+        await self._launch(interaction, 20)
+
 @bot.command(aliases=["startbracket", "tourneysignup", "createbracket"])
 @commands.has_permissions(administrator=True)
 async def openbracket(ctx, tier_or_slots: str = "open", *, title: str = None):
     global ACTIVE_TOURNAMENT
     raw_arg = str(tier_or_slots).lower().strip()
+    if raw_arg in ["pay2play", "p2p", "cash", "gauntlet"]:
+        return await ctx.send(
+            "🎙️ **Coach Steward:** What buy-in are we running for this 8-man Pay-to-Play bracket? *(0% cut — winner takes the full pot & all fights count toward Ranked!)*",
+            view=BuyInSelectView(ctx.author.id, custom_title=title)
+        )
     if raw_arg in ["pay2play", "p2p", "cash", "gauntlet", "$20"]:
         tier = "pay2play"
         default_title = "8-MAN PAY-TO-PLAY GAUNTLET ($160 PURSE)"
@@ -4197,6 +4316,75 @@ async def closebracket(ctx):
     ACTIVE_TOURNAMENT = get_default_tournament_state()
     await save_and_sync_records()
     await ctx.send("🔒 **Coach Steward:** Official 8-man tournament bracket registration has been closed and cleared from `stats.json`, Boss!")
+
+@bot.command(name="paid", aliases=["confirmpay", "markpaid"])
+@commands.has_permissions(administrator=True)
+async def mark_paid_cmd(ctx, member: discord.Member, amount: int = None):
+    if not ACTIVE_TOURNAMENT.get("active"):
+        return await ctx.send("❌ No active tournament bracket right now.")
+    buy_in = int(amount if amount is not None else ACTIVE_TOURNAMENT.get("buy_in", 5))
+    paid_list = [int(x) for x in ACTIVE_TOURNAMENT.get("paid_entrants", [])]
+    entrants = [int(x) for x in ACTIVE_TOURNAMENT.get("entrants", [])]
+    base_name = clean_base_name(member.display_name)
+    if member.id not in entrants and len(entrants) < 8:
+        entrants.append(member.id)
+        ACTIVE_TOURNAMENT["entrants"] = entrants
+        if member.id not in FIGHTER_RECORDS:
+            FIGHTER_RECORDS[member.id] = {"name": base_name, "wins": 0, "losses": 0, "draws": 0, "kos": 0, "golden_tickets": 0, "verified": True}
+    if member.id not in paid_list:
+        paid_list.append(member.id)
+        ACTIVE_TOURNAMENT["paid_entrants"] = paid_list
+        ACTIVE_TOURNAMENT["pot_collected"] = int(ACTIVE_TOURNAMENT.get("pot_collected", 0)) + buy_in
+    target = int(ACTIVE_TOURNAMENT.get("pot_target", max(buy_in * 8, 40)))
+    collected = int(ACTIVE_TOURNAMENT.get("pot_collected", 0))
+    spots_left = max(0, 8 - len(paid_list))
+    add_sportscenter_entry(
+        "PAYMENT VERIFIED",
+        f"✅ {base_name} is LOCKED IN & PAID (${buy_in})",
+        f"Pot Meter: ${collected} / ${target} ({len(paid_list)}/8 Paid) • {spots_left} paid spot(s) remaining!"
+    )
+    if len(entrants) == 8 and ACTIVE_TOURNAMENT.get("status") == "registration":
+        initialize_bracket_matchups()
+    await save_and_sync_records()
+    await refresh_posted_bracket_card(ctx.guild)
+    corner_ch = get_coaches_corner_channel(ctx.guild) or ctx.channel
+    await corner_ch.send(
+        f"✅ **PAYMENT VERIFIED — POT PROGRESSION UPDATE!**\n"
+        f"🎙️ **Coach Steward:** {member.mention} (**{base_name}**) is officially **✅ PAID & LOCKED** for **{ACTIVE_TOURNAMENT['title']}**!\n"
+        f"💰 **Live Pot Meter:** **`${collected} / ${target}`** (`{len(paid_list)}/8` Paid • **`{spots_left}`** spot(s) left)\n"
+        f"🌐 Live hub updated: {MAINFRAME_HUB_URL}",
+        view=TournamentBracketView()
+    )
+
+@bot.command(name="unpaid", aliases=["removepaid"])
+@commands.has_permissions(administrator=True)
+async def mark_unpaid_cmd(ctx, member: discord.Member, amount: int = None):
+    if not ACTIVE_TOURNAMENT.get("active"):
+        return await ctx.send("❌ No active tournament bracket right now.")
+    buy_in = int(amount if amount is not None else ACTIVE_TOURNAMENT.get("buy_in", 5))
+    paid_list = [int(x) for x in ACTIVE_TOURNAMENT.get("paid_entrants", [])]
+    if member.id in paid_list:
+        paid_list.remove(member.id)
+        ACTIVE_TOURNAMENT["paid_entrants"] = paid_list
+        ACTIVE_TOURNAMENT["pot_collected"] = max(0, int(ACTIVE_TOURNAMENT.get("pot_collected", 0)) - buy_in)
+    await save_and_sync_records()
+    await refresh_posted_bracket_card(ctx.guild)
+    await ctx.send(f"↩️ Removed ✅ paid checkmark for {member.mention}. Pot is now **`${ACTIVE_TOURNAMENT.get('pot_collected', 0)} / ${ACTIVE_TOURNAMENT.get('pot_target', 0)}`**.")
+
+@bot.command(name="payout", aliases=["paidout", "crownwinner"])
+@commands.has_permissions(administrator=True)
+async def payout_cmd(ctx, champion: discord.Member, *, notes: str = "Sent via Cash App ($CloneGeek)"):
+    pot = int(ACTIVE_TOURNAMENT.get("pot_collected", 0))
+    c_name = clean_base_name(champion.display_name)
+    ACTIVE_TOURNAMENT["payout_status"] = "paid_out"
+    add_sportscenter_entry("PAYOUT COMPLETE", f"👑 {c_name} collects the ${pot} Winner-Take-All Pot!", notes, winner=c_name)
+    await save_and_sync_records()
+    await refresh_posted_bracket_card(ctx.guild)
+    await ctx.send(
+        f"👑 **OFFICIAL PAYOUT COMPLETE!** {champion.mention} took home the full **`${pot}`** winner-take-all pot! *({notes})*\n"
+        f"🌐 Receipt posted live on the **CGP Mainframe SportsCenter Wire**!"
+    )
+
 
 @bot.command(aliases=["goldenticket", "gt"])
 async def ticket(ctx, action: str = "check", member: discord.Member = None):
