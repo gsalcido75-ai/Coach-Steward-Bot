@@ -3745,11 +3745,11 @@
     },
     "1279476207603290197": {
         "name": "Clone_Geek",
-        "wins": 0,
-        "losses": 0,
-        "kos": 0,
+        "wins": 121,
+        "losses": 107,
+        "kos": 47,
         "verified": true,
-        "draws": 0,
+        "draws": 6,
         "golden_tickets": 0,
         "punches_landed": 0,
         "punches_thrown": 0,
@@ -3758,14 +3758,14 @@
         "knockdowns": 0,
         "counters": 0,
         "accuracy": "0%",
-        "rank": "Bronze",
-        "undisputed_verified": false,
-        "verified_badge": "",
+        "rank": "Gold",
+        "undisputed_verified": true,
+        "verified_badge": "\ud83c\udfc5 Undisputed Verified",
         "ranked": {
-            "wins": 0,
-            "losses": 0,
-            "draws": 0,
-            "kos": 0,
+            "wins": 121,
+            "losses": 107,
+            "draws": 6,
+            "kos": 47,
             "punches_landed": 0,
             "punches_thrown": 0,
             "body_landed": 0,
@@ -3773,7 +3773,12 @@
             "knockdowns": 0,
             "counters": 0,
             "accuracy": "0%",
-            "alltime_baseline": {}
+            "alltime_baseline": {
+                "total_fights": 234,
+                "win_rate": "51.71",
+                "source": "undisputed_alltime_screenshot",
+                "updated_at": "2026-12-31 12:50 PM CST"
+            }
         },
         "spar": {
             "wins": 0,
@@ -3789,7 +3794,10 @@
             "accuracy": "0%",
             "alltime_baseline": {}
         },
-        "compubox_scope": "cgp_tracked_since_joining"
+        "compubox_scope": "cgp_tracked_since_joining",
+        "undisputed_gamertag": "Clone_Geek",
+        "verified_source": "ranked_all_time_screenshot",
+        "verified_at": "2026-12-31 12:50 PM CST"
     },
     "1438237941628538971": {
         "name": "jordan",
@@ -5192,7 +5200,7 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1588267010213683262,
-        "updated_at": "2026-12-31 12:46:04 PM CST",
+        "updated_at": "2026-12-31 12:50:51 PM CST",
         "buy_in": 5,
         "pot_target": 40,
         "pot_collected": 0,
@@ -5210,7 +5218,7 @@
             "loser": ""
         }
     ],
-    "_last_synced": "2026-12-31T12:46:04.384470-06:00",
+    "_last_synced": "2026-12-31T12:50:51.878304-06:00",
     "_soundcloud": {
         "total_plays": "73,986+",
         "goal": "500K",
