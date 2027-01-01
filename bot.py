@@ -3024,6 +3024,10 @@ async def on_command_error(ctx, error):
 async def on_ready():
     global has_booted
     if has_booted:
+        try:
+            await bot.change_presence(activity=discord.Activity(type=discord.ActivityType.listening, name="Clone Geek R2 .WAV Store & SoundCloud | CGP Mainframe Gym"))
+        except Exception:
+            pass
         return
     has_booted = True
 
@@ -4317,12 +4321,21 @@ async def closebracket(ctx):
     await save_and_sync_records()
     await ctx.send("🔒 **Coach Steward:** Official 8-man tournament bracket registration has been closed and cleared from `stats.json`, Boss!")
 
+def _parse_buyin_amount(raw_amount, fallback: int) -> int:
+    if raw_amount is None:
+        return int(fallback)
+    cleaned = re.sub(r"[^0-9.]", "", str(raw_amount))
+    if not cleaned:
+        return int(fallback)
+    val = int(round(float(cleaned)))
+    return val if val > 0 else int(fallback)
+
 @bot.command(name="paid", aliases=["confirmpay", "markpaid"])
 @commands.has_permissions(administrator=True)
-async def mark_paid_cmd(ctx, member: discord.Member, amount: int = None):
+async def mark_paid_cmd(ctx, member: discord.Member, amount: str = None):
     if not ACTIVE_TOURNAMENT.get("active"):
         return await ctx.send("❌ No active tournament bracket right now.")
-    buy_in = int(amount if amount is not None else ACTIVE_TOURNAMENT.get("buy_in", 5))
+    buy_in = _parse_buyin_amount(amount, ACTIVE_TOURNAMENT.get("buy_in", 5))
     paid_list = [int(x) for x in ACTIVE_TOURNAMENT.get("paid_entrants", [])]
     entrants = [int(x) for x in ACTIVE_TOURNAMENT.get("entrants", [])]
     base_name = clean_base_name(member.display_name)
@@ -4358,10 +4371,10 @@ async def mark_paid_cmd(ctx, member: discord.Member, amount: int = None):
 
 @bot.command(name="unpaid", aliases=["removepaid"])
 @commands.has_permissions(administrator=True)
-async def mark_unpaid_cmd(ctx, member: discord.Member, amount: int = None):
+async def mark_unpaid_cmd(ctx, member: discord.Member, amount: str = None):
     if not ACTIVE_TOURNAMENT.get("active"):
         return await ctx.send("❌ No active tournament bracket right now.")
-    buy_in = int(amount if amount is not None else ACTIVE_TOURNAMENT.get("buy_in", 5))
+    buy_in = _parse_buyin_amount(amount, ACTIVE_TOURNAMENT.get("buy_in", 5))
     paid_list = [int(x) for x in ACTIVE_TOURNAMENT.get("paid_entrants", [])]
     if member.id in paid_list:
         paid_list.remove(member.id)
@@ -5306,23 +5319,43 @@ CORS_HEADERS = {
 
 async def self_ping_loop():
     await bot.wait_until_ready()
-    await asyncio.sleep(120)
-    ping_url = os.environ.get("RENDER_EXTERNAL_URL", MAINFRAME_HUB_URL)
+    await asyncio.sleep(60)
+    port = int(os.environ.get("PORT", 8080))
+    render_url = (os.environ.get("RENDER_EXTERNAL_URL") or "").strip().rstrip("/")
+    local_url = f"http://127.0.0.1:{port}/health"
     async with aiohttp.ClientSession() as session:
         while not bot.is_closed():
             try:
-                async with session.get(ping_url, timeout=10) as resp:
-                    print(f"[Keep-Alive] Silent self-ping sent to {ping_url} (Status: {resp.status})")
+                async with session.get(local_url, timeout=8) as resp:
+                    print(f"[Keep-Alive] Local health OK ({resp.status})")
             except Exception as e:
-                print(f"[Keep-Alive] Ping notice: {e}")
-            await asyncio.sleep(600)
+                print(f"[Keep-Alive] Local health notice: {e}")
+            if render_url:
+                try:
+                    async with session.get(f"{render_url}/health", timeout=12) as resp:
+                        print(f"[Keep-Alive] Render external ping OK ({resp.status})")
+                except Exception as e:
+                    print(f"[Keep-Alive] External ping notice: {e}")
+            await asyncio.sleep(480)
 
 async def handle_ping(request):
     return web.Response(text="Coach Steward is awake and running the CGP Mainframe Gym!", headers=CORS_HEADERS)
 
+async def handle_health(request):
+    return web.json_response({
+        "ok": True,
+        "bot_ready": bool(bot.is_ready()),
+        "bot_user": str(bot.user) if bot.user else None,
+        "guild_count": len(bot.guilds),
+        "tournament_active": bool(ACTIVE_TOURNAMENT.get("active")),
+        "pot_collected": int(ACTIVE_TOURNAMENT.get("pot_collected", 0)),
+        "paid_count": len(ACTIVE_TOURNAMENT.get("paid_entrants", []))
+    }, headers=CORS_HEADERS)
+
 async def start_web_server():
     app = web.Application()
     app.router.add_get('/', handle_ping)
+    app.router.add_get('/health', handle_health)
     runner = web.AppRunner(app)
     await runner.setup()
     port = int(os.environ.get("PORT", 8080))
@@ -5332,7 +5365,16 @@ async def start_web_server():
 
 async def main():
     await start_web_server()
-    await bot.start(BOT_TOKEN)
+    while True:
+        try:
+            async with bot:
+                await bot.start(BOT_TOKEN, reconnect=True)
+            break
+        except asyncio.CancelledError:
+            break
+        except Exception as e:
+            print(f"[BOT LOOP RESTART]: {e}")
+            await asyncio.sleep(15)
 
 @bot.command(name="scorecardhelp", aliases=["howtoscore", "submithelp", "stathelp"])
 async def scorecardhelp(ctx):
