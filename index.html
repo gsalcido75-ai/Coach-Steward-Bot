@@ -1030,6 +1030,101 @@
             }
         }
 
+
+        /* === LIVE POP-IN BOXING CLONE FIGURINE (CGP MASCOT) === */
+        .cgp-clone-mascot {
+            position: fixed;
+            bottom: 46px; /* sits just above the lower-third bar */
+            right: 22px;
+            z-index: 950;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            pointer-events: none;
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.4s ease;
+            transform: translateY(150%);
+            opacity: 0;
+        }
+        .cgp-clone-mascot.visible {
+            transform: translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+        .clone-speech {
+            background: rgba(11, 14, 23, 0.96);
+            border: 1.5px solid var(--neon-blue);
+            border-radius: 10px 10px 2px 10px;
+            padding: 8px 12px;
+            max-width: 220px;
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--text-primary);
+            box-shadow: 0 6px 20px rgba(0, 229, 255, 0.28);
+            margin-bottom: 6px;
+            position: relative;
+            line-height: 1.35;
+        }
+        .clone-speech strong { color: var(--gold); }
+        .clone-figure-btn {
+            background: transparent;
+            border: none;
+            padding: 0;
+            cursor: pointer;
+            position: relative;
+            width: 92px;
+            height: 108px;
+            filter: drop-shadow(0 6px 14px rgba(0, 229, 255, 0.45));
+            transition: transform 0.2s ease;
+        }
+        .clone-figure-btn:hover { transform: scale(1.08); }
+        @keyframes cloneBounce {
+            0%, 100% { transform: translateY(0) rotate(-1deg); }
+            50% { transform: translateY(-6px) rotate(1.5deg); }
+        }
+        @keyframes jabLeft {
+            0%, 70%, 100% { transform: translate(0, 0); }
+            82% { transform: translate(-10px, -4px) scale(1.08); }
+        }
+        @keyframes jabRight {
+            0%, 40%, 100% { transform: translate(0, 0); }
+            52% { transform: translate(8px, -3px) scale(1.06); }
+        }
+        .cgp-clone-mascot.visible .clone-svg-wrap {
+            animation: cloneBounce 2.2s ease-in-out infinite;
+        }
+        .cgp-clone-mascot.visible .glove-l { animation: jabLeft 3.4s ease-in-out infinite; }
+        .cgp-clone-mascot.visible .glove-r { animation: jabRight 2.8s ease-in-out infinite; }
+
+        .clone-close-x {
+            position: absolute;
+            top: -8px;
+            right: -6px;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--espn-red);
+            color: #fff;
+            border: 1px solid #fff;
+            font-size: 10px;
+            font-weight: 900;
+            line-height: 1;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2;
+        }
+        @media (max-width: 600px) {
+            .cgp-clone-mascot { right: 10px; bottom: 48px; }
+            .clone-figure-btn { width: 76px; height: 90px; }
+            .clone-speech { max-width: 185px; font-size: 10px; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .cgp-clone-mascot.visible .clone-svg-wrap,
+            .cgp-clone-mascot.visible .glove-l,
+            .cgp-clone-mascot.visible .glove-r { animation: none !important; }
+        }
+
     </style>
 </head>
 <body>
@@ -1842,86 +1937,99 @@
         })();
     </script>
 
+    <!-- LIVE POP-IN BOXING CLONE FIGURINE -->
+    <div class="cgp-clone-mascot" id="cgp-clone-mascot" aria-live="polite">
+        <div class="clone-speech" id="clone-speech-bubble">
+            <strong>CGP CLONE:</strong> Welcome to the Mainframe!
+        </div>
+        <button type="button" class="clone-figure-btn" id="clone-figure-btn" title="Click for a corner tip or jump to the bracket!" aria-label="CGP Boxing Clone">
+            <span class="clone-close-x" id="clone-dismiss-x" title="Hide mascot">✕</span>
+            <svg class="clone-svg-wrap" viewBox="0 0 110 130" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+                <!-- Glow Ring Base -->
+                <ellipse cx="55" cy="120" rx="34" ry="7" fill="rgba(0,229,255,0.28)" stroke="#00e5ff" stroke-width="1.2"/>
+                <!-- Legs / Boots -->
+                <rect x="38" y="92" width="12" height="24" rx="4" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
+                <rect x="60" y="92" width="12" height="24" rx="4" fill="#cbd5e1" stroke="#0f172a" stroke-width="2"/>
+                <!-- Torso / Boxing Trunks -->
+                <rect x="34" y="54" width="42" height="32" rx="8" fill="#f1f5f9" stroke="#0f172a" stroke-width="2"/>
+                <rect x="34" y="78" width="42" height="16" rx="4" fill="#e61919" stroke="#0f172a" stroke-width="2"/>
+                <rect x="38" y="76" width="34" height="5" rx="2" fill="#ffcc00"/>
+                <!-- Clone Chest Accent -->
+                <path d="M44 60 L66 60 L62 72 L48 72 Z" fill="#111520"/>
+                <circle cx="55" cy="66" r="3.5" fill="#00e5ff"/>
+                <!-- Helmet (Clone Trooper Inspired) -->
+                <path d="M31 32 C31 12, 79 12, 79 32 L76 52 C70 57, 40 57, 34 52 Z" fill="#f8fafc" stroke="#0f172a" stroke-width="2.2"/>
+                <!-- Helmet Fin -->
+                <rect x="51" y="9" width="8" height="12" rx="2" fill="#e61919" stroke="#0f172a" stroke-width="1.5"/>
+                <!-- T-Visor -->
+                <path d="M38 30 L72 30 L70 36 L58 36 L58 48 L52 48 L52 36 L40 36 Z" fill="#07090e"/>
+                <line x1="40" y1="33" x2="70" y2="33" stroke="#00e5ff" stroke-width="1.5" stroke-opacity="0.7"/>
+                <!-- Left Boxing Glove -->
+                <g class="glove-l">
+                    <ellipse cx="22" cy="68" rx="14" ry="12" fill="#e61919" stroke="#0f172a" stroke-width="2"/>
+                    <ellipse cx="18" cy="64" rx="5" ry="3" fill="rgba(255,255,255,0.28)"/>
+                    <rect x="27" y="75" width="9" height="8" rx="2" fill="#ffcc00"/>
+                </g>
+                <!-- Right Boxing Glove -->
+                <g class="glove-r">
+                    <ellipse cx="88" cy="64" rx="14" ry="12" fill="#e61919" stroke="#0f172a" stroke-width="2"/>
+                    <ellipse cx="92" cy="60" rx="5" ry="3" fill="rgba(255,255,255,0.28)"/>
+                    <rect x="74" y="71" width="9" height="8" rx="2" fill="#ffcc00"/>
+                </g>
+            </svg>
+        </button>
+    </div>
 
-<!-- CGP_ESPN_TOURNAMENT_WIRE_START -->
-<section id="cgp-espn-tourney-wire" style="max-width:1100px;margin:28px auto;padding:22px;background:linear-gradient(145deg,#0d0d11,#161822);border:2px solid #d4af37;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.75);color:#f5f5f7;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:2px solid #2b2f42;padding-bottom:12px;margin-bottom:16px;">
-    <div>
-      <span style="background:#e62429;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;">🥊 LIVE ESPN COMPUBOX TOURNAMENT WIRE</span>
-      <h2 id="cgp-tourney-title" style="margin:8px 0 0 0;font-size:24px;color:#ffd700;text-transform:uppercase;letter-spacing:0.5px;">CGP MAINFRAME GYM 8-MAN BRACKET</h2>
-    </div>
-    <div id="cgp-tourney-status-badge" style="background:#1f2437;border:1px solid #d4af37;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;color:#00ff88;">
-      Scanning Mainframe Bracket...
-    </div>
-  </div>
-  <div id="cgp-tourney-meta" style="font-size:14px;color:#b8c0d4;margin-bottom:18px;"></div>
-  <div id="cgp-tourney-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;"></div>
-</section>
-<script>
-(async function loadCGPTourneyWire(){
-  async function fetchFreshStats() {
-    const bust = Date.now();
-    const urls = [
-      'https://raw.githubusercontent.com/gsalcido75-ai/Coach-Steward-Bot/main/stats.json?t=' + bust,
-      'stats.json?t=' + bust
-    ];
-    for (const u of urls) {
-      try {
-        const r = await fetch(u, { cache: 'no-store' });
-        if (r.ok) return await r.json();
-      } catch (e) {}
-    }
-    return null;
-  }
-  try {
-    const data = await fetchFreshStats();
-    if (!data) return;
-    const t = data._tournament;
-    const titleEl = document.getElementById('cgp-tourney-title');
-    const badgeEl = document.getElementById('cgp-tourney-status-badge');
-    const metaEl = document.getElementById('cgp-tourney-meta');
-    const gridEl = document.getElementById('cgp-tourney-grid');
-    if (!t || (!t.active && (!t.entrants || t.entrants.length === 0) && !t.champion)) {
-      titleEl.textContent = 'CGP MAINFRAME GYM — OPEN GYM & VERIFIED SPARRING';
-      badgeEl.textContent = '🟢 STANDBY FOR NEXT 8-MAN BRACKET';
-      metaEl.textContent = 'All verified scorecards uploaded in #scorecard-submissions count toward official [W-L-D-K] rankings.';
-      gridEl.innerHTML = '';
-      return;
-    }
-    titleEl.textContent = '🏆 ' + (t.title || '8-MAN CHAMPIONSHIP BRACKET');
-    badgeEl.textContent = t.status === 'completed' ? '👑 TOURNAMENT COMPLETED' : ('🔥 STAGE: ' + (t.status || 'ACTIVE').toUpperCase());
-    const resolveName = (uid) => {
-      if (!uid) return 'TBD';
-      const rec = data[String(uid)];
-      if (rec && rec.name) return rec.name + ' [' + (rec.wins||0) + 'W-' + (rec.losses||0) + 'L-' + (rec.draws||0) + 'D-' + (rec.kos||0) + 'K]';
-      if (t.entrant_names && t.entrant_names[String(uid)]) return t.entrant_names[String(uid)];
-      return 'Fighter #' + uid;
-    };
-    metaEl.innerHTML = '<strong>Tier:</strong> ' + (t.tier || 'open').toUpperCase() + ' &nbsp;|&nbsp; <strong>Seeds Locked:</strong> ' + ((t.entrants||[]).length) + '/8' + (t.champion ? ' &nbsp;|&nbsp; 👑 <strong>Champion:</strong> ' + resolveName(t.champion) : '');
-    const m = t.matches || {};
-    const renderCard = (code, obj) => {
-      if (!obj) return '';
-      const p1 = resolveName(obj.p1);
-      const p2 = resolveName(obj.p2);
-      const w = obj.winner ? resolveName(obj.winner) : null;
-      return '<div style="background:#1d2233;border-left:4px solid ' + (w ? '#00ff88' : '#ffd700') + ';padding:10px 12px;border-radius:6px;margin-bottom:10px;">' +
-        '<div style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;">' + code + ' — ' + (obj.label || '') + '</div>' +
-        '<div style="margin-top:6px;font-size:14px;">🔴 ' + p1 + '</div>' +
-        '<div style="margin-top:4px;font-size:14px;">🔵 ' + p2 + '</div>' +
-        (w ? '<div style="margin-top:6px;font-size:12px;color:#00ff88;font-weight:700;">✅ Winner: ' + w + '</div>' : '') +
-      '</div>';
-    };
-    gridEl.innerHTML =
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">QUARTERFINALS</h3>' +
-      renderCard('QF1', m.QF1) + renderCard('QF2', m.QF2) + renderCard('QF3', m.QF3) + renderCard('QF4', m.QF4) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">SEMIFINALS</h3>' +
-      renderCard('SF1', m.SF1) + renderCard('SF2', m.SF2) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">CHAMPIONSHIP FINALS</h3>' +
-      renderCard('F1', m.F1) + '</div>';
-  } catch (e) { console.warn('CGP Tourney Wire:', e); }
-})();
-</script>
-<!-- CGP_ESPN_TOURNAMENT_WIRE_END -->
+    <script>
+        (function initBoxingCloneMascot() {
+            const mascot = document.getElementById('cgp-clone-mascot');
+            const bubble = document.getElementById('clone-speech-bubble');
+            const btn = document.getElementById('clone-figure-btn');
+            const dismissX = document.getElementById('clone-dismiss-x');
+            if (!mascot || !bubble || !btn) return;
+
+            let dismissed = false;
+            let hideTimer = null;
+            const lines = [
+                '<strong>CGP CLONE:</strong> Round 9 &amp; Road to Undisputed are OUT NOW!',
+                '<strong>CGP CLONE:</strong> Live 8-man bracket &amp; pot meter sync every 15s!',
+                '<strong>CGP CLONE:</strong> Tap a fighter row to inspect CompuBox stats.',
+                '<strong>CGP CLONE:</strong> Sunday Spar Wars @ 6 PM CT — lace up!',
+                '<strong>CGP CLONE:</strong> Post scorecards with @opponent in Discord.'
+            ];
+            let lineIdx = 0;
+
+            function showMascot() {
+                if (dismissed) return;
+                bubble.innerHTML = lines[lineIdx % lines.length];
+                lineIdx++;
+                mascot.classList.add('visible');
+                clearTimeout(hideTimer);
+                hideTimer = setTimeout(() => {
+                    mascot.classList.remove('visible');
+                }, 6500);
+            }
+
+            // First pop-in shortly after load, then periodic pop-ins
+            setTimeout(showMascot, 3500);
+            setInterval(showMascot, 26000);
+
+            btn.addEventListener('click', (e) => {
+                if (e.target === dismissX) return;
+                const wire = document.getElementById('espn-tourney-wire');
+                if (wire) wire.scrollIntoView({ behavior: 'smooth' });
+            });
+
+            if (dismissX) {
+                dismissX.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    dismissed = true;
+                    mascot.classList.remove('visible');
+                    clearTimeout(hideTimer);
+                });
+            }
+        })();
+    </script>
 
 </body>
 </html>
