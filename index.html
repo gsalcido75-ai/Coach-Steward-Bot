@@ -866,16 +866,189 @@
             gap: 3px;
         }
 
+
+        /* === LIVING BROADCAST & STAR WARS HOLOGRAM UPGRADES === */
+        @keyframes holoPulse {
+            0%, 100% {
+                box-shadow: 0 0 22px rgba(0, 229, 255, 0.5), 0 0 46px rgba(230, 25, 25, 0.25), inset 0 0 18px rgba(0, 229, 255, 0.28);
+            }
+            50% {
+                box-shadow: 0 0 38px rgba(0, 229, 255, 0.85), 0 0 68px rgba(255, 204, 0, 0.35), inset 0 0 26px rgba(0, 229, 255, 0.45);
+            }
+        }
+        @keyframes holoSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes holoSpinReverse {
+            from { transform: rotate(360deg); }
+            to { transform: rotate(0deg); }
+        }
+        .logo-ring {
+            animation: holoPulse 3.2s ease-in-out infinite;
+            overflow: visible !important;
+        }
+        .logo-ring::before {
+            content: "";
+            position: absolute;
+            inset: -10px;
+            border-radius: 50%;
+            border: 2px dashed rgba(0, 229, 255, 0.55);
+            animation: holoSpin 18s linear infinite;
+            pointer-events: none;
+        }
+        .logo-ring::after {
+            content: "";
+            position: absolute;
+            inset: -18px;
+            border-radius: 50%;
+            border: 1px solid rgba(230, 25, 25, 0.38);
+            border-top-color: var(--gold);
+            border-bottom-color: transparent;
+            animation: holoSpinReverse 11s linear infinite;
+            pointer-events: none;
+        }
+
+        /* Subtle broadcast scanline overlay on panels */
+        .panel {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.35s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        }
+        .panel::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                0deg,
+                rgba(255,255,255,0.015) 0px,
+                rgba(255,255,255,0.015) 1px,
+                transparent 1px,
+                transparent 3px
+            );
+            pointer-events: none;
+            z-index: 0;
+        }
+        .panel > * { position: relative; z-index: 1; }
+        .panel:hover {
+            border-color: rgba(0, 229, 255, 0.38);
+            box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55), 0 0 22px rgba(0, 229, 255, 0.08);
+        }
+
+        /* Pulsing LIVE dot */
+        @keyframes liveBeat {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(1.25); }
+        }
+        .tag-red {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .live-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: #fff;
+            display: inline-block;
+            animation: liveBeat 1.4s ease-in-out infinite;
+        }
+
+        /* Smooth ESPN marquee ticker */
+        .ticker-track {
+            display: inline-flex;
+            align-items: center;
+            gap: 32px;
+            animation: tickerScroll 28s linear infinite;
+            will-change: transform;
+        }
+        .broadcast-ticker:hover .ticker-track { animation-play-state: paused; }
+        @keyframes tickerScroll {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Pot card flash when updated */
+        @keyframes potFlash {
+            0% { box-shadow: 0 0 0 rgba(0, 230, 118, 0); border-color: var(--border-subtle); }
+            40% { box-shadow: 0 0 28px rgba(0, 230, 118, 0.6); border-color: var(--green); }
+            100% { box-shadow: 0 0 0 rgba(0, 230, 118, 0); border-color: var(--border-subtle); }
+        }
+        .pot-flash { animation: potFlash 1.2s ease-out; }
+
+        /* Sticky bottom mini lower-third */
+        .lower-third-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(7, 9, 14, 0.94);
+            backdrop-filter: blur(8px);
+            border-top: 2px solid var(--espn-red);
+            padding: 8px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            z-index: 900;
+            font-size: 12px;
+        }
+        .lower-third-bar .lt-text {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            color: var(--text-primary);
+        }
+        .lower-third-bar .lt-close {
+            background: transparent;
+            border: 1px solid var(--border-subtle);
+            color: var(--text-secondary);
+            border-radius: 4px;
+            padding: 2px 8px;
+            cursor: pointer;
+            font-size: 11px;
+            flex-shrink: 0;
+        }
+        body { padding-bottom: 44px; }
+
+        /* Highlight Round 9 & Road to Undisputed vault cards */
+        .vault-item.highlight-gold {
+            border-left-color: var(--gold);
+            background: linear-gradient(135deg, #1b1f2e 0%, #121521 100%);
+        }
+        .vault-item.highlight-blue {
+            border-left-color: var(--neon-blue);
+            background: linear-gradient(135deg, #131e30 0%, #0f1420 100%);
+        }
+        .vault-item.highlight-gold span { color: var(--gold); }
+        .vault-item.highlight-blue span { color: var(--neon-blue); }
+
+        @media (prefers-reduced-motion: reduce) {
+            .logo-ring, .logo-ring::before, .logo-ring::after,
+            .live-dot, .ticker-track, .pot-flash {
+                animation: none !important;
+            }
+        }
+
     </style>
 </head>
 <body>
     <!-- 1. ESPN-STYLE TOP BROADCAST TICKER -->
     <div class="broadcast-ticker">
-        <span class="ticker-tag">CGP NETWORK</span>
-        <div class="ticker-stat">Active Bracket: <strong id="ticker-tourney">Open Sparring</strong></div>
-        <div class="ticker-stat">SoundCloud Catalog: <strong id="ticker-soundcloud">73,986+ Plays (Goal: 500K)</strong></div>
-        <div class="ticker-stat">Commission Rules: <strong>Riyadh Gym • 1.5x Speed • Strict Ref</strong></div>
-        <div class="ticker-stat">Sunday Spar Wars: <strong>Sundays @ 6 PM CT</strong></div>
+        <div class="ticker-track">
+            <span class="ticker-tag"><span class="live-dot"></span>CGP NETWORK</span>
+            <div class="ticker-stat">Active Bracket: <strong id="ticker-tourney">Open Sparring</strong></div>
+            <div class="ticker-stat">SoundCloud Catalog: <strong id="ticker-soundcloud">73,986+ Plays (Goal: 500K)</strong></div>
+            <div class="ticker-stat">Out Now: <strong>Round 9 (SoundCloud) &amp; Road to Undisputed</strong></div>
+            <div class="ticker-stat">Commission Rules: <strong>Riyadh Gym • 1.5x Speed • Strict Ref</strong></div>
+            <div class="ticker-stat">Sunday Spar Wars: <strong>Sundays @ 6 PM CT</strong></div>
+            <span class="ticker-tag"><span class="live-dot"></span>CGP NETWORK</span>
+            <div class="ticker-stat">Active Bracket: <strong class="ticker-tourney-dup">Open Sparring</strong></div>
+            <div class="ticker-stat">SoundCloud Catalog: <strong class="ticker-sc-dup">73,986+ Plays (Goal: 500K)</strong></div>
+            <div class="ticker-stat">Out Now: <strong>Round 9 (SoundCloud) &amp; Road to Undisputed</strong></div>
+            <div class="ticker-stat">Commission Rules: <strong>Riyadh Gym • 1.5x Speed • Strict Ref</strong></div>
+            <div class="ticker-stat">Sunday Spar Wars: <strong>Sundays @ 6 PM CT</strong></div>
+        </div>
     </div>
 
     <!-- 2. HERO HEADER -->
@@ -972,21 +1145,21 @@
                 </div>
 
                 <div class="vault-grid">
-                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" class="vault-item">
+                    <a href="https://on.soundcloud.com/Gg5sIYCDSXAVDhzDs9" target="_blank" rel="noopener noreferrer" class="vault-item highlight-gold">
+                        <span>// ALBUM 02 • SOUNDCLOUD</span>
+                        <h4>Round 9</h4>
+                    </a>
+                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" rel="noopener noreferrer" class="vault-item highlight-blue">
+                        <span>// OUT NOW • STREAM</span>
+                        <h4>Road to Undisputed</h4>
+                    </a>
+                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" rel="noopener noreferrer" class="vault-item">
                         <span>// RELEASE 001</span>
                         <h4>Elite Registry DB</h4>
                     </a>
-                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" class="vault-item">
+                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" rel="noopener noreferrer" class="vault-item">
                         <span>// RELEASE 002</span>
                         <h4>Concrete Logic</h4>
-                    </a>
-                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" class="vault-item">
-                        <span>// RELEASE 003</span>
-                        <h4>Strikes Silence</h4>
-                    </a>
-                    <a href="https://soundcloud.com/gerardo-salcido-230608914/sets/cgp-playlist" target="_blank" class="vault-item">
-                        <span>// RELEASE 004</span>
-                        <h4>Kryptonite</h4>
                     </a>
                 </div>
 
@@ -1030,7 +1203,7 @@
         <section class="panel" id="cgp-pot-sportscenter">
             <div class="panel-header">
                 <div class="panel-title">
-                    <span class="tag-red">LIVE POT</span>
+                    <span class="tag-red"><span class="live-dot"></span>LIVE POT</span>
                     <span>Pay-to-Play Buy-In Meter & SportsCenter Wire</span>
                 </div>
                 <span class="status-badge" id="pot-status-badge">STANDBY</span>
@@ -1058,7 +1231,7 @@
         <section class="panel" id="espn-tourney-wire">
             <div class="panel-header">
                 <div class="panel-title">
-                    <span class="tag-red">LIVE WIRE</span>
+                    <span class="tag-red"><span class="live-dot"></span>LIVE WIRE</span>
                     <span id="wire-title">8-MAN CHAMPIONSHIP BRACKET</span>
                 </div>
                 <span class="status-badge" id="wire-status">SYNCING...</span>
@@ -1176,8 +1349,14 @@
         </div>
     </div>
 
+    <!-- MINI LOWER-THIRD BROADCAST CRAWL -->
+    <div class="lower-third-bar" id="cgp-lower-third">
+        <div class="lt-text"><span class="tag-red" style="margin-right:8px;"><span class="live-dot"></span>ON AIR</span><span id="lt-feed-text">CGP Mainframe Live — Round 9 &amp; Road to Undisputed OUT NOW • Syncing pot &amp; brackets...</span></div>
+        <button type="button" class="lt-close" onclick="document.getElementById('cgp-lower-third').style.display='none'">Hide</button>
+    </div>
+
     <footer>
-        &copy; 2026 Clone Geek Productions (CGP) • Powered by Coach Steward & Cloudflare Pages Hub
+        &copy; 2026 Clone Geek Productions (CGP) • Powered by Coach Steward & Vercel Hub
     </footer>
 
     <script>
@@ -1282,7 +1461,7 @@
                     <div class="modal-rule-grid">
                         <div class="modal-rule-card">
                             <h4>🔥 Live Catalog Milestone</h4>
-                            <p>Currently at <strong>${liveScPlays}</strong> total plays on the road to <strong>${liveScGoal}</strong> streams—including <em>Road to Undisputed</em> (dropping Nov 26, 2026).</p>
+                            <p>Currently at <strong>${liveScPlays}</strong> total plays on the road to <strong>${liveScGoal}</strong> streams—including <em>Round 9</em> (on SoundCloud) and <em>Road to Undisputed</em> — <strong>Out Now</strong>.</p>
                         </div>
                         <div class="modal-rule-card">
                             <h4>💿 Studio Masters</h4>
@@ -1497,6 +1676,7 @@
                         const scText = liveScPlays + ' Plays (Goal: ' + liveScGoal + ')';
                         const tickerSc = document.getElementById('ticker-soundcloud');
                         if (tickerSc) tickerSc.textContent = scText;
+                        document.querySelectorAll('.ticker-sc-dup').forEach(el => el.textContent = scText);
                         const badgeSc = document.getElementById('badge-soundcloud');
                         if (badgeSc) badgeSc.innerHTML = `🎵 ${liveScPlays} SoundCloud Streams <span class="pill-hint">[LIVE]</span>`;
                         const vaultGoal = document.getElementById('vault-goal-text');
@@ -1610,6 +1790,9 @@
                         titleEl.textContent = tName;
                         tWireStatusEl.textContent = t.status === 'completed' ? '👑 COMPLETED' : `🔥 STAGE: ${(t.status || 'REGISTRATION').toUpperCase()} (${count}/8)`;
                         tickerEl.textContent = `${tName} (${count}/8 Locked)`;
+                        document.querySelectorAll('.ticker-tourney-dup').forEach(el => el.textContent = tickerEl.textContent);
+                        const ltEl = document.getElementById('lt-feed-text');
+                        if (ltEl) ltEl.textContent = `${tName} • $${collectedPot} / $${targetPot} in pot (${paidCount}/${maxEntrants} paid) • Round 9 & Road to Undisputed OUT NOW`;
 
                         metaEl.innerHTML = `<strong>Tier:</strong> ${(t.tier || 'OPEN').toUpperCase()} &nbsp;|&nbsp; <strong>Seeds Locked:</strong> ${count}/8`;
 
@@ -1658,87 +1841,5 @@
             setInterval(syncMainframe, 15000);
         })();
     </script>
-
-
-<!-- CGP_ESPN_TOURNAMENT_WIRE_START -->
-<section id="cgp-espn-tourney-wire" style="max-width:1100px;margin:28px auto;padding:22px;background:linear-gradient(145deg,#0d0d11,#161822);border:2px solid #d4af37;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,0.75);color:#f5f5f7;font-family:system-ui,-apple-system,sans-serif;">
-  <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;border-bottom:2px solid #2b2f42;padding-bottom:12px;margin-bottom:16px;">
-    <div>
-      <span style="background:#e62429;color:#fff;font-weight:800;font-size:12px;padding:4px 10px;border-radius:4px;letter-spacing:1px;text-transform:uppercase;">🥊 LIVE ESPN COMPUBOX TOURNAMENT WIRE</span>
-      <h2 id="cgp-tourney-title" style="margin:8px 0 0 0;font-size:24px;color:#ffd700;text-transform:uppercase;letter-spacing:0.5px;">CGP MAINFRAME GYM 8-MAN BRACKET</h2>
-    </div>
-    <div id="cgp-tourney-status-badge" style="background:#1f2437;border:1px solid #d4af37;padding:8px 14px;border-radius:8px;font-weight:700;font-size:14px;color:#00ff88;">
-      Scanning Mainframe Bracket...
-    </div>
-  </div>
-  <div id="cgp-tourney-meta" style="font-size:14px;color:#b8c0d4;margin-bottom:18px;"></div>
-  <div id="cgp-tourney-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;"></div>
-</section>
-<script>
-(async function loadCGPTourneyWire(){
-  async function fetchFreshStats() {
-    const bust = Date.now();
-    const urls = [
-      'https://raw.githubusercontent.com/gsalcido75-ai/Coach-Steward-Bot/main/stats.json?t=' + bust,
-      'stats.json?t=' + bust
-    ];
-    for (const u of urls) {
-      try {
-        const r = await fetch(u, { cache: 'no-store' });
-        if (r.ok) return await r.json();
-      } catch (e) {}
-    }
-    return null;
-  }
-  try {
-    const data = await fetchFreshStats();
-    if (!data) return;
-    const t = data._tournament;
-    const titleEl = document.getElementById('cgp-tourney-title');
-    const badgeEl = document.getElementById('cgp-tourney-status-badge');
-    const metaEl = document.getElementById('cgp-tourney-meta');
-    const gridEl = document.getElementById('cgp-tourney-grid');
-    if (!t || (!t.active && (!t.entrants || t.entrants.length === 0) && !t.champion)) {
-      titleEl.textContent = 'CGP MAINFRAME GYM — OPEN GYM & VERIFIED SPARRING';
-      badgeEl.textContent = '🟢 STANDBY FOR NEXT 8-MAN BRACKET';
-      metaEl.textContent = 'All verified scorecards uploaded in #scorecard-submissions count toward official [W-L-D-K] rankings.';
-      gridEl.innerHTML = '';
-      return;
-    }
-    titleEl.textContent = '🏆 ' + (t.title || '8-MAN CHAMPIONSHIP BRACKET');
-    badgeEl.textContent = t.status === 'completed' ? '👑 TOURNAMENT COMPLETED' : ('🔥 STAGE: ' + (t.status || 'ACTIVE').toUpperCase());
-    const resolveName = (uid) => {
-      if (!uid) return 'TBD';
-      const rec = data[String(uid)];
-      if (rec && rec.name) return rec.name + ' [' + (rec.wins||0) + 'W-' + (rec.losses||0) + 'L-' + (rec.draws||0) + 'D-' + (rec.kos||0) + 'K]';
-      if (t.entrant_names && t.entrant_names[String(uid)]) return t.entrant_names[String(uid)];
-      return 'Fighter #' + uid;
-    };
-    metaEl.innerHTML = '<strong>Tier:</strong> ' + (t.tier || 'open').toUpperCase() + ' &nbsp;|&nbsp; <strong>Seeds Locked:</strong> ' + ((t.entrants||[]).length) + '/8' + (t.champion ? ' &nbsp;|&nbsp; 👑 <strong>Champion:</strong> ' + resolveName(t.champion) : '');
-    const m = t.matches || {};
-    const renderCard = (code, obj) => {
-      if (!obj) return '';
-      const p1 = resolveName(obj.p1);
-      const p2 = resolveName(obj.p2);
-      const w = obj.winner ? resolveName(obj.winner) : null;
-      return '<div style="background:#1d2233;border-left:4px solid ' + (w ? '#00ff88' : '#ffd700') + ';padding:10px 12px;border-radius:6px;margin-bottom:10px;">' +
-        '<div style="font-size:11px;color:#9aa4bf;font-weight:700;text-transform:uppercase;">' + code + ' — ' + (obj.label || '') + '</div>' +
-        '<div style="margin-top:6px;font-size:14px;">🔴 ' + p1 + '</div>' +
-        '<div style="margin-top:4px;font-size:14px;">🔵 ' + p2 + '</div>' +
-        (w ? '<div style="margin-top:6px;font-size:12px;color:#00ff88;font-weight:700;">✅ Winner: ' + w + '</div>' : '') +
-      '</div>';
-    };
-    gridEl.innerHTML =
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">QUARTERFINALS</h3>' +
-      renderCard('QF1', m.QF1) + renderCard('QF2', m.QF2) + renderCard('QF3', m.QF3) + renderCard('QF4', m.QF4) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">SEMIFINALS</h3>' +
-      renderCard('SF1', m.SF1) + renderCard('SF2', m.SF2) + '</div>' +
-      '<div><h3 style="color:#ffd700;font-size:15px;border-bottom:1px solid #2e344d;padding-bottom:6px;">CHAMPIONSHIP FINALS</h3>' +
-      renderCard('F1', m.F1) + '</div>';
-  } catch (e) { console.warn('CGP Tourney Wire:', e); }
-})();
-</script>
-<!-- CGP_ESPN_TOURNAMENT_WIRE_END -->
-
 </body>
 </html>
