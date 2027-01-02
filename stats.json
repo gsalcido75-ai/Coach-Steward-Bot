@@ -5095,6 +5095,49 @@
         },
         "compubox_scope": "cgp_tracked_since_joining"
     },
+    "1455324763777138779": {
+        "name": "\ud835\udd6f.\ud835\udd8b\u2122 Kaylaa_Baylaa",
+        "wins": 0,
+        "losses": 0,
+        "draws": 0,
+        "kos": 0,
+        "golden_tickets": 0,
+        "verified": true,
+        "ranked": {
+            "wins": 0,
+            "losses": 0,
+            "draws": 0,
+            "kos": 0,
+            "punches_landed": 0,
+            "punches_thrown": 0,
+            "body_landed": 0,
+            "power_landed": 0,
+            "knockdowns": 0,
+            "counters": 0,
+            "accuracy": "0%"
+        },
+        "spar": {
+            "wins": 0,
+            "losses": 0,
+            "draws": 0,
+            "kos": 0,
+            "punches_landed": 0,
+            "punches_thrown": 0,
+            "body_landed": 0,
+            "power_landed": 0,
+            "knockdowns": 0,
+            "counters": 0,
+            "accuracy": "0%"
+        },
+        "punches_landed": 0,
+        "punches_thrown": 0,
+        "body_landed": 0,
+        "power_landed": 0,
+        "knockdowns": 0,
+        "counters": 0,
+        "accuracy": "0%",
+        "rank": "Bronze"
+    },
     "_tournament": {
         "active": true,
         "status": "registration",
@@ -5160,7 +5203,7 @@
         "history_log": [],
         "channel_id": 1565566398137114786,
         "message_id": 1588267010213683262,
-        "updated_at": "2027-01-02 10:28:34 AM CST",
+        "updated_at": "2027-01-02 12:07:51 PM CST",
         "buy_in": 5,
         "pot_target": 40,
         "pot_collected": 15,
@@ -5214,7 +5257,7 @@
             "loser": ""
         }
     ],
-    "_last_synced": "2027-01-02T10:28:34.489128-06:00",
+    "_last_synced": "2027-01-02T12:07:51.153143-06:00",
     "_soundcloud": {
         "total_plays": "74,401",
         "goal": "500K",
